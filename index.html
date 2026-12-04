@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root { color-scheme: light; }
     body {
@@ -43,7 +44,7 @@
     .dot-pulse { animation: soft-pulse 1.8s ease-in-out infinite; }
     #whiteboard-canvas { touch-action: none; }
 
-    /* 구글 미트형 3타일 반응형 레이아웃 (DOM 이동 없이 CSS만으로 크기·위치 전환 -> 음성/영상 끊김 0%) */
+    /* 구글 미트형 3타일 반응형 레이아웃 */
     .stage-grid-meet {
       display: grid;
       grid-template-columns: 1fr;
@@ -268,7 +269,73 @@
   <!-- 알림 토스트 -->
   <div id="toast-container" class="fixed top-16 right-4 z-50 space-y-2 pointer-events-none"></div>
 
-  <!-- 수업 녹화 시작 안내 모달 (학생 목소리 포함 안내) -->
+  <!-- 구글 드라이브 자동 저장 연동 모달 -->
+  <div id="drive-config-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this) closeDriveConfigModal()">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15a4.5 4.5 0 004.5 4.5H18a3.75 3.75 0 001.332-7.257 3 3 0 00-3.758-3.848 5.25 5.25 0 00-10.233 2.33A4.502 4.502 0 002.25 15z" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">구글 드라이브 자동 저장 설정</h3>
+            <p class="text-xs text-slate-500">녹화 종료 시 내 컴퓨터 대신 구글 드라이브로 바로 업로드됩니다</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeDriveConfigModal()" title="닫기" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-600 cursor-pointer">닫기</button>
+      </div>
+
+      <!-- 현재 연결 상태 박스 -->
+      <div id="drive-modal-status-box" class="rounded-xl bg-slate-50 border border-slate-200 p-3 flex items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2">
+          <span id="drive-modal-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0"></span>
+          <span id="drive-modal-status-text" class="font-semibold text-slate-700">구글 드라이브가 아직 연결되지 않았습니다.</span>
+        </div>
+        <button type="button" id="btn-drive-disconnect" onclick="disconnectGoogleDrive()" class="hidden px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-rose-600 font-semibold hover:bg-rose-50 cursor-pointer shrink-0">연결 해제</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">1. Google OAuth 클라이언트 ID (최초 1회만 입력)</label>
+          <input id="drive-client-id-input" type="text" placeholder="예: 706705932503-xxxxxxxx.apps.googleusercontent.com" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">2. 구글 드라이브 저장 폴더 이름</label>
+          <input id="drive-folder-name-input" type="text" value="화상과외 녹화영상" placeholder="화상과외 녹화영상" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <label class="flex items-center gap-2.5 p-3 rounded-xl bg-indigo-50/70 border border-indigo-100 cursor-pointer">
+          <input id="drive-only-checkbox" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded" />
+          <span class="text-xs font-semibold text-indigo-950">내 컴퓨터(다운로드 폴더)에 저장하지 않고 구글 드라이브로만 바로 저장</span>
+        </label>
+      </div>
+
+      <!-- 클라이언트 ID 발급 초간단 가이드 (접기/펼치기) -->
+      <details class="rounded-xl bg-slate-50 border border-slate-200/90 p-3 text-xs text-slate-600">
+        <summary class="font-bold text-slate-800 cursor-pointer select-none">클라이언트 ID 만드는 법 보기 (최초 1회 · 약 2분)</summary>
+        <ol class="list-decimal pl-4 mt-2.5 space-y-1.5 leading-relaxed">
+          <li><strong>Google Cloud Console</strong> 접속 후 기존 프로젝트(<code>selfstudy-e20c2</code>)를 선택합니다.</li>
+          <li><strong>API 및 서비스 → 라이브러리</strong>에서 <strong>Google Drive API</strong>를 검색해 <strong>사용</strong>을 누릅니다.</li>
+          <li><strong>사용자 인증 정보 → + 사용자 인증 정보 만들기 → OAuth 클라이언트 ID → 웹 애플리케이션</strong>을 선택합니다.</li>
+          <li><strong>승인된 자바스크립트 원본</strong>에 아래 주소를 복사해 넣고 만들기를 누른 뒤, 발급된 <code>...apps.googleusercontent.com</code> 주소를 위 칸에 붙여넣습니다.</li>
+        </ol>
+        <div class="mt-2 flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg p-1.5">
+          <code id="drive-origin-display" class="flex-1 text-[11px] font-bold text-indigo-700 truncate px-1">https://jystudy.vercel.app</code>
+          <button type="button" onclick="copyCurrentOrigin()" class="px-2.5 py-1 rounded-md bg-slate-900 text-white text-[11px] font-bold cursor-pointer shrink-0">주소 복사</button>
+        </div>
+      </details>
+
+      <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+        <button type="button" onclick="saveDriveSettingsOnly()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">설정만 저장</button>
+        <button type="button" onclick="saveAndConnectGoogleDrive()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm cursor-pointer">저장 후 구글 계정 연결</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 수업 녹화 시작 안내 모달 -->
   <div id="record-guide-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this) closeRecordGuideModal()">
     <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
       <div class="flex items-start justify-between gap-3">
@@ -284,10 +351,16 @@
         <button type="button" onclick="closeRecordGuideModal()" title="닫기" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-600 cursor-pointer">닫기</button>
       </div>
 
+      <!-- 현재 저장 위치 표시 배너 -->
+      <div id="rec-modal-dest-box" class="rounded-xl p-3 text-xs font-semibold flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 text-amber-900">
+        <span id="rec-modal-dest-text">구글 드라이브 미연결 상태 (연결 시 드라이브 자동 저장)</span>
+        <button type="button" onclick="closeRecordGuideModal(); openDriveConfigModal();" class="px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-amber-950 text-[11px] font-bold hover:bg-amber-100 cursor-pointer shrink-0">드라이브 연결</button>
+      </div>
+
       <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-2 text-xs sm:text-[13px] text-slate-700 leading-relaxed">
         <p><strong class="text-slate-900">1.</strong> 이어서 뜨는 창에서 <strong>[실시간 화상 과외실] 탭</strong>(또는 전체 화면)을 선택하세요.</p>
-        <p><strong class="text-slate-900">2.</strong> 창 아래쪽의 <strong class="text-indigo-600">'탭 오디오도 공유'</strong>(또는 시스템 오디오 공유) 스위치를 켜야 학생 목소리까지 함께 녹음됩니다.</p>
-        <p><strong class="text-slate-900">3.</strong> 녹화를 중지하면 영상 파일이 컴퓨터 <strong>다운로드 폴더</strong>에 자동 저장됩니다.</p>
+        <p><strong class="text-slate-900">2.</strong> 창 아래쪽의 <strong class="text-indigo-600">'탭 오디오도 공유'</strong> 스위치를 켜야 학생 목소리까지 함께 녹음됩니다.</p>
+        <p id="rec-modal-step3"><strong class="text-slate-900">3.</strong> 녹화를 중지하면 영상이 자동으로 저장됩니다.</p>
       </div>
 
       <div class="flex items-center justify-end gap-2 pt-1">
@@ -329,7 +402,11 @@
           </div>
           <button type="button" onclick="copySingleKakaoInvite()" title="학생에게 보낼 수업방 링크 1개를 복사합니다" class="px-3.5 py-2 rounded-xl bg-[#FEE500] hover:bg-[#f6dd00] text-[#191919] text-xs font-bold shadow-2xs transition cursor-pointer inline-flex items-center gap-1.5">
             <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3C6.48 3 2 6.58 2 11c0 2.83 1.84 5.31 4.62 6.72-.16.58-.58 2.1-.66 2.43-.1.4.15.4.31.29.13-.09 2.04-1.38 2.86-1.94.92.14 1.88.21 2.87.21 5.52 0 10-3.58 10-8s-4.48-8-10-8z"/></svg>
-            <span>카톡 초대 링크 복사</span>
+            <span>카톡 링크 복사</span>
+          </button>
+          <button type="button" id="btn-drive-setup" onclick="openDriveConfigModal()" title="녹화 영상을 구글 드라이브에 자동 저장하도록 연결합니다" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer inline-flex items-center gap-1.5">
+            <span id="drive-btn-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+            <span id="drive-btn-label">구글 드라이브 연동</span>
           </button>
           <button type="button" onclick="createRandomRoom()" title="새 과외방을 만들고 링크를 복사합니다" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">새 방</button>
           <button type="button" onclick="changeTeacherPin()" title="선생님 입장 비밀번호를 변경합니다 (4~30자리)" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">비번 변경</button>
@@ -356,7 +433,7 @@
             <span id="stage-live-dot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
             <span id="stage-live-text">대기 중</span>
           </span>
-          <!-- 실시간 녹화 중 표시 배지 (양쪽 화면 모두 표시) -->
+          <!-- 실시간 녹화 중 표시 배지 -->
           <span id="stage-rec-pill" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-600/25 border border-rose-500/50 text-rose-300 text-[11px] font-bold shrink-0">
             <span id="stage-rec-dot" class="w-2 h-2 rounded-full bg-rose-500 dot-pulse"></span>
             <span id="stage-rec-text">녹화 중 00:00</span>
@@ -490,7 +567,7 @@
         </aside>
       </div>
 
-      <!-- 구글 미트 스타일 하단 컨트롤 독 (100% 한글 + 수업 녹화 기능 포함) -->
+      <!-- 구글 미트 스타일 하단 컨트롤 독 -->
       <div class="px-3 sm:px-5 py-3.5 bg-[#171A21] border-t border-white/10 flex flex-wrap items-center justify-center gap-2">
         <!-- 마이크 -->
         <button type="button" id="ctrl-mic-btn" onclick="toggleMic()" title="내 마이크를 켜거나 끕니다" class="meet-dock-btn inline-flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-white text-xs font-semibold cursor-pointer">
@@ -517,12 +594,12 @@
         </button>
 
         <!-- 수업 녹화하기 버튼 -->
-        <button type="button" id="ctrl-rec-btn" onclick="handleRecordButtonClick()" title="수업 화면과 목소리를 영상 파일로 녹화하여 저장합니다" class="meet-dock-btn inline-flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-white/10 hover:bg-rose-600/80 text-white text-xs font-semibold cursor-pointer">
+        <button type="button" id="ctrl-rec-btn" onclick="handleRecordButtonClick()" title="수업 화면과 목소리를 녹화하여 구글 드라이브에 자동 저장합니다" class="meet-dock-btn inline-flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-white/10 hover:bg-rose-600/80 text-white text-xs font-semibold cursor-pointer">
           <span id="ctrl-rec-dot" class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
           <span id="ctrl-rec-label">수업 녹화</span>
         </button>
 
-        <!-- 녹화 일시정지 / 재개 (녹화 중에만 표시) -->
+        <!-- 녹화 일시정지 / 재개 -->
         <button type="button" id="ctrl-rec-pause-btn" onclick="togglePauseRecording()" title="녹화를 잠시 멈추거나 이어서 녹화합니다" class="hidden meet-dock-btn inline-flex items-center gap-1.5 px-3 py-2.5 rounded-full bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/30 text-xs font-semibold cursor-pointer">
           <span id="ctrl-rec-pause-label">일시정지</span>
         </button>
@@ -590,21 +667,21 @@
       </div>
     </section>
 
-    <!-- ==================== 방금 녹화한 수업 영상 보관함 (녹화 완료 시 자동 표시) ==================== -->
-    <section id="recordings-section" class="hidden clean-card rounded-2xl p-5 border border-rose-200/80 space-y-3.5">
+    <!-- ==================== 녹화된 수업 영상 & 구글 드라이브 업로드 현황 ==================== -->
+    <section id="recordings-section" class="hidden clean-card rounded-2xl p-5 border border-emerald-200/80 space-y-3.5">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+          <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15.91 11.672a.375.375 0 010 .656l-5.603 3.113a.375.375 0 01-.557-.328V8.887c0-.286.307-.466.557-.327l5.603 3.112z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15a4.5 4.5 0 004.5 4.5H18a3.75 3.75 0 001.332-7.257 3 3 0 00-3.758-3.848 5.25 5.25 0 00-10.233 2.33A4.502 4.502 0 002.25 15z" />
             </svg>
           </div>
           <div>
-            <h3 class="text-sm sm:text-base font-bold text-slate-900">녹화된 수업 영상 (내 컴퓨터 자동 저장됨)</h3>
-            <p class="text-xs text-slate-500">아래에서 바로 재생해 확인하거나 다시 다운로드할 수 있습니다.</p>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">녹화된 수업 영상 (구글 드라이브 자동 저장)</h3>
+            <p class="text-xs text-slate-500">구글 드라이브 업로드 상태 확인, 바로 재생 및 학생 공유 링크 복사가 가능합니다.</p>
           </div>
         </div>
+        <button type="button" onclick="openDriveConfigModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">드라이브 설정</button>
       </div>
 
       <div id="recordings-list" class="space-y-2.5"></div>
@@ -613,7 +690,7 @@
       </div>
     </section>
 
-    <!-- ==================== 하단 수업 도구 (깔끔한 화이트 카드 2열) ==================== -->
+    <!-- ==================== 하단 수업 도구 ==================== -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
       <!-- 오늘의 수업 자료 -->
       <section class="clean-card rounded-2xl p-5 space-y-3.5">
@@ -721,6 +798,7 @@
     var LOCAL_CFG_KEY = 'live_tutoring_studio_cfg_v1';
     var LOCAL_NAME_KEY = 'live_tutoring_last_name_v1';
     var SESSION_TEACHER_KEY = 'live_tutoring_teacher_authed_v1';
+    var DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 
     var db = null;
     var isFirebaseReady = false;
@@ -738,7 +816,12 @@
     var loadedStudentUrl = '';
     var loadedScreenUrl = '';
 
-    var globalConfig = { pin: '1234' };
+    var globalConfig = {
+      pin: '1234',
+      gdriveClientId: '',
+      gdriveFolderName: '화상과외 녹화영상',
+      gdriveOnly: true
+    };
     var roomState = {
       participants: {},
       screenShare: { active: false, streamId: '' },
@@ -755,6 +838,12 @@
     var screenDisconnectRef = null;
     var recordDisconnectRef = null;
     var logDisconnectRef = null;
+
+    /* 구글 드라이브 OAuth 상태 */
+    var driveTokenClient = null;
+    var driveAccessToken = '';
+    var driveTokenExpiresAt = 0;
+    var pendingUploadRecId = null;
 
     /* 타이머 */
     var timerState = { elapsedMs: 0, running: false, startedAt: null };
@@ -892,11 +981,326 @@
       el.className = 'px-4 py-2.5 rounded-2xl border shadow-xl text-xs sm:text-sm font-bold ' + colorCls;
       el.textContent = msg;
       box.appendChild(el);
-      setTimeout(function() { el.remove(); }, 3800);
+      setTimeout(function() { el.remove(); }, 4000);
     }
 
     function saveLocalConfig() {
       try { localStorage.setItem(LOCAL_CFG_KEY, JSON.stringify(globalConfig)); } catch (e) {}
+    }
+
+    /* ---------- 구글 드라이브 연동 & 대용량 분할(Resumable) 업로드 ---------- */
+    function isDriveConnected() {
+      return Boolean(driveAccessToken && Date.now() < (driveTokenExpiresAt - 15000));
+    }
+
+    function updateDriveStatusUi() {
+      var connected = isDriveConnected();
+      var hasClientId = Boolean((globalConfig.gdriveClientId || '').trim());
+      var folderName = (globalConfig.gdriveFolderName || '화상과외 녹화영상').trim();
+
+      var btnDot = document.getElementById('drive-btn-dot');
+      var btnLabel = document.getElementById('drive-btn-label');
+      var btnSetup = document.getElementById('btn-drive-setup');
+
+      if (btnDot && btnLabel && btnSetup) {
+        if (connected) {
+          btnDot.className = 'w-2 h-2 rounded-full bg-emerald-500 dot-pulse';
+          btnLabel.textContent = '구글 드라이브 연결됨';
+          btnSetup.className = 'px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition cursor-pointer inline-flex items-center gap-1.5';
+        } else if (hasClientId) {
+          btnDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+          btnLabel.textContent = '구글 드라이브 로그인';
+          btnSetup.className = 'px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition cursor-pointer inline-flex items-center gap-1.5';
+        } else {
+          btnDot.className = 'w-2 h-2 rounded-full bg-slate-400';
+          btnLabel.textContent = '구글 드라이브 연동';
+          btnSetup.className = 'px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer inline-flex items-center gap-1.5';
+        }
+      }
+
+      var modalDot = document.getElementById('drive-modal-dot');
+      var modalTxt = document.getElementById('drive-modal-status-text');
+      var discBtn = document.getElementById('btn-drive-disconnect');
+      if (modalDot && modalTxt && discBtn) {
+        if (connected) {
+          modalDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 dot-pulse shrink-0';
+          modalTxt.textContent = '구글 드라이브 연결됨 · [' + folderName + '] 폴더에 자동 저장';
+          discBtn.classList.remove('hidden');
+        } else {
+          modalDot.className = 'w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0';
+          modalTxt.textContent = hasClientId ? '클라이언트 ID 저장됨 · 아래 버튼을 눌러 구글 로그인하세요.' : '구글 드라이브가 아직 연결되지 않았습니다.';
+          discBtn.classList.add('hidden');
+        }
+      }
+
+      /* 녹화 시작 모달 내 저장 위치 안내 동기화 */
+      var destBox = document.getElementById('rec-modal-dest-box');
+      var destText = document.getElementById('rec-modal-dest-text');
+      var step3 = document.getElementById('rec-modal-step3');
+      if (destBox && destText && step3) {
+        if (connected) {
+          destBox.className = 'rounded-xl p-3 text-xs font-semibold flex items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 text-emerald-900';
+          destText.textContent = '구글 드라이브 연결됨 · [' + folderName + '] 폴더 자동 저장';
+          step3.innerHTML = '<strong class="text-slate-900">3.</strong> 녹화를 중지하면 내 컴퓨터가 아닌 <strong>구글 드라이브 [' + escapeHtml(folderName) + ']</strong> 폴더에 바로 업로드됩니다.';
+        } else {
+          destBox.className = 'rounded-xl p-3 text-xs font-semibold flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 text-amber-900';
+          destText.textContent = '구글 드라이브 미연결 (연결하면 드라이브에 바로 저장)';
+          step3.innerHTML = '<strong class="text-slate-900">3.</strong> 녹화 완료 후 아래 <strong>[구글 드라이브에 올리기]</strong> 버튼으로 바로 업로드할 수 있습니다.';
+        }
+      }
+    }
+
+    function openDriveConfigModal() {
+      document.getElementById('drive-client-id-input').value = globalConfig.gdriveClientId || '';
+      document.getElementById('drive-folder-name-input').value = globalConfig.gdriveFolderName || '화상과외 녹화영상';
+      document.getElementById('drive-only-checkbox').checked = globalConfig.gdriveOnly !== false;
+      document.getElementById('drive-origin-display').textContent = window.location.origin;
+      updateDriveStatusUi();
+      document.getElementById('drive-config-modal').classList.remove('hidden');
+    }
+
+    function closeDriveConfigModal() {
+      document.getElementById('drive-config-modal').classList.add('hidden');
+    }
+
+    function copyCurrentOrigin() {
+      var origin = window.location.origin;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(origin).then(function() {
+          showToast('현재 홈페이지 주소(' + origin + ')가 복사되었습니다.', 'amber');
+        });
+      } else {
+        prompt('아래 주소를 복사하세요:', origin);
+      }
+    }
+
+    function persistDriveSettingsFromInputs() {
+      var cid = (document.getElementById('drive-client-id-input').value || '').trim();
+      var folder = (document.getElementById('drive-folder-name-input').value || '').trim() || '화상과외 녹화영상';
+      var driveOnly = Boolean(document.getElementById('drive-only-checkbox').checked);
+
+      globalConfig.gdriveClientId = cid;
+      globalConfig.gdriveFolderName = folder;
+      globalConfig.gdriveOnly = driveOnly;
+      saveLocalConfig();
+
+      if (isFirebaseReady && db) {
+        db.ref(ROOT_PATH + '/config').update({
+          gdriveClientId: cid,
+          gdriveFolderName: folder,
+          gdriveOnly: driveOnly
+        }).catch(function() {});
+      }
+      updateDriveStatusUi();
+      return cid;
+    }
+
+    function saveDriveSettingsOnly() {
+      persistDriveSettingsFromInputs();
+      showToast('구글 드라이브 설정이 저장되었습니다.');
+      closeDriveConfigModal();
+    }
+
+    function saveAndConnectGoogleDrive() {
+      var cid = persistDriveSettingsFromInputs();
+      if (!cid || cid.indexOf('.apps.googleusercontent.com') === -1) {
+        alert('올바른 Google OAuth 클라이언트 ID(...apps.googleusercontent.com)를 입력해 주세요.');
+        return;
+      }
+      requestGoogleDriveToken(false);
+    }
+
+    function requestGoogleDriveToken(silentMode) {
+      var cid = (globalConfig.gdriveClientId || '').trim();
+      if (!cid) {
+        openDriveConfigModal();
+        return;
+      }
+      if (typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) {
+        alert('구글 로그인 모듈을 불러오는 중입니다. 2초 뒤 다시 눌러주세요.');
+        return;
+      }
+
+      driveTokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: cid,
+        scope: DRIVE_SCOPE,
+        callback: function(resp) {
+          if (resp && resp.access_token) {
+            driveAccessToken = resp.access_token;
+            driveTokenExpiresAt = Date.now() + ((Number(resp.expires_in) || 3500) * 1000);
+            updateDriveStatusUi();
+            closeDriveConfigModal();
+            showToast('구글 드라이브가 연결되었습니다! 이제 녹화 시 자동 저장됩니다.', 'amber');
+
+            if (pendingUploadRecId) {
+              var targetId = pendingUploadRecId;
+              pendingUploadRecId = null;
+              uploadRecordingById(targetId);
+            }
+          } else {
+            showToast('구글 계정 인증이 취소되었거나 실패했습니다.', 'rose');
+          }
+        }
+      });
+
+      driveTokenClient.requestAccessToken({ prompt: silentMode ? '' : 'consent' });
+    }
+
+    function disconnectGoogleDrive() {
+      if (driveAccessToken && typeof google !== 'undefined' && google.accounts && google.accounts.oauth2) {
+        try { google.accounts.oauth2.revoke(driveAccessToken); } catch (e) {}
+      }
+      driveAccessToken = '';
+      driveTokenExpiresAt = 0;
+      updateDriveStatusUi();
+      showToast('구글 드라이브 연결이 해제되었습니다.');
+    }
+
+    async function findOrCreateDriveFolder(folderName) {
+      var safeName = folderName.replace(/'/g, "\\'");
+      var q = "name='" + safeName + "' and mimeType='application/vnd.google-apps.folder' and trashed=false";
+      var searchUrl = 'https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent(q) + '&fields=files(id,name)&pageSize=1';
+
+      var res = await fetch(searchUrl, {
+        headers: { 'Authorization': 'Bearer ' + driveAccessToken }
+      });
+      if (!res.ok) throw new Error('드라이브 폴더 조회 실패 (' + res.status + ')');
+      var data = await res.json();
+      if (data.files && data.files.length > 0) {
+        return data.files[0].id;
+      }
+
+      var createRes = await fetch('https://www.googleapis.com/drive/v3/files?fields=id,name', {
+        method: 'POST',
+        headers: {
+          'Authorization': 'Bearer ' + driveAccessToken,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          name: folderName,
+          mimeType: 'application/vnd.google-apps.folder'
+        })
+      });
+      if (!createRes.ok) throw new Error('드라이브 폴더 생성 실패 (' + createRes.status + ')');
+      var created = await createRes.json();
+      return created.id;
+    }
+
+    async function uploadRecordingById(recId) {
+      var rec = savedRecordings.find(function(r) { return r.id === recId; });
+      if (!rec || !rec.blob) return;
+
+      if (!isDriveConnected()) {
+        pendingUploadRecId = recId;
+        if (globalConfig.gdriveClientId) {
+          requestGoogleDriveToken(false);
+        } else {
+          openDriveConfigModal();
+        }
+        return;
+      }
+
+      rec.uploadState = 'uploading';
+      rec.uploadProgress = 1;
+      rec.uploadError = '';
+      renderRecordingsList();
+
+      try {
+        var folderName = (globalConfig.gdriveFolderName || '화상과외 녹화영상').trim();
+        var folderId = await findOrCreateDriveFolder(folderName);
+
+        var metadata = {
+          name: rec.name,
+          mimeType: rec.mimeType || 'video/webm',
+          parents: [folderId]
+        };
+
+        var initRes = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,webViewLink', {
+          method: 'POST',
+          headers: {
+            'Authorization': 'Bearer ' + driveAccessToken,
+            'Content-Type': 'application/json; charset=UTF-8',
+            'X-Upload-Content-Type': metadata.mimeType,
+            'X-Upload-Content-Length': String(rec.blob.size)
+          },
+          body: JSON.stringify(metadata)
+        });
+
+        if (!initRes.ok) {
+          throw new Error('업로드 세션 시작 실패 (' + initRes.status + ')');
+        }
+
+        var uploadUrl = initRes.headers.get('Location');
+        if (!uploadUrl) {
+          throw new Error('업로드 주소를 받지 못했습니다.');
+        }
+
+        var uploadedFile = await new Promise(function(resolve, reject) {
+          var xhr = new XMLHttpRequest();
+          xhr.open('PUT', uploadUrl, true);
+          xhr.setRequestHeader('Content-Type', metadata.mimeType);
+
+          xhr.upload.onprogress = function(ev) {
+            if (ev.lengthComputable && ev.total > 0) {
+              rec.uploadProgress = Math.min(99, Math.round((ev.loaded / ev.total) * 100));
+              var bar = document.getElementById('rec-progress-bar-' + rec.id);
+              var pct = document.getElementById('rec-progress-pct-' + rec.id);
+              if (bar) bar.style.width = rec.uploadProgress + '%';
+              if (pct) pct.textContent = '구글 드라이브 업로드 중 ' + rec.uploadProgress + '%';
+            }
+          };
+
+          xhr.onload = function() {
+            if (xhr.status >= 200 && xhr.status < 300) {
+              try { resolve(JSON.parse(xhr.responseText)); }
+              catch (e) { resolve({}); }
+            } else {
+              reject(new Error('업로드 오류 (코드 ' + xhr.status + ')'));
+            }
+          };
+          xhr.onerror = function() { reject(new Error('네트워크 오류로 업로드가 중단되었습니다.')); };
+          xhr.send(rec.blob);
+        });
+
+        rec.uploadState = 'done';
+        rec.uploadProgress = 100;
+        rec.driveFileId = uploadedFile.id || '';
+        rec.driveLink = uploadedFile.webViewLink || (rec.driveFileId ? ('https://drive.google.com/file/d/' + rec.driveFileId + '/view') : 'https://drive.google.com');
+        renderRecordingsList();
+        showToast('구글 드라이브 [' + folderName + '] 폴더에 저장 완료되었습니다!', 'amber');
+      } catch (err) {
+        rec.uploadState = 'error';
+        rec.uploadError = err.message || '업로드 실패';
+        renderRecordingsList();
+        showToast('드라이브 업로드 실패: ' + rec.uploadError, 'rose');
+      }
+    }
+
+    async function shareAndCopyDriveLink(recId) {
+      var rec = savedRecordings.find(function(r) { return r.id === recId; });
+      if (!rec || !rec.driveFileId) return;
+
+      if (isDriveConnected()) {
+        try {
+          await fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(rec.driveFileId) + '/permissions', {
+            method: 'POST',
+            headers: {
+              'Authorization': 'Bearer ' + driveAccessToken,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ role: 'reader', type: 'anyone' })
+          });
+        } catch (e) {}
+      }
+
+      var link = rec.driveLink || ('https://drive.google.com/file/d/' + rec.driveFileId + '/view');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).then(function() {
+          showToast('학생에게 보낼 구글 드라이브 복습 링크가 복사되었습니다!', 'amber');
+        });
+      } else {
+        prompt('아래 복습 영상 링크를 복사해 학생에게 보내세요:', link);
+      }
     }
 
     /* ---------- 시계 & 타이머 ---------- */
@@ -923,7 +1327,7 @@
       if (timerEl) timerEl.textContent = formatDuration(getElapsedMs());
     }, 500);
 
-    /* ---------- 수업 녹화하기 기능 (화면 + 상대방 탭 오디오 + 내 마이크 자동 합성) ---------- */
+    /* ---------- 수업 녹화하기 기능 ---------- */
     function handleRecordButtonClick() {
       if (isRecording) {
         stopClassRecording();
@@ -933,6 +1337,7 @@
         alert('현재 기기나 브라우저에서는 웹 녹화를 지원하지 않습니다. PC 크롬 또는 엣지 브라우저에서 이용해 주세요.');
         return;
       }
+      updateDriveStatusUi();
       document.getElementById('record-guide-modal').classList.remove('hidden');
     }
 
@@ -965,7 +1370,7 @@
 
       try {
         recDisplayStream = await navigator.mediaDevices.getDisplayMedia({
-          video: { frameRate: { ideal: 24, max: 30 } },
+          video: { frameRate: { ideal: 20, max: 24 } },
           audio: true,
           preferCurrentTab: true
         });
@@ -973,7 +1378,6 @@
         return;
       }
 
-      /* 내 마이크 소리도 함께 녹음 (학생 목소리 + 선생님 목소리 동시 기록) */
       try {
         recMicStream = await navigator.mediaDevices.getUserMedia({
           audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
@@ -1011,7 +1415,8 @@
       }
 
       var mimeType = getBestRecorderMimeType();
-      var options = mimeType ? { mimeType: mimeType, videoBitsPerSecond: 2500000 } : {};
+      /* 과외 화면/교재에 최적화된 1.2Mbps (선명하면서 구글 드라이브 업로드 속도는 2배 빠르게) */
+      var options = mimeType ? { mimeType: mimeType, videoBitsPerSecond: 1200000 } : {};
       recordedChunks = [];
 
       try {
@@ -1050,28 +1455,36 @@
           var fileName = '화상과외_' + currentRoomId + '_' + stamp + '.' + ext;
           var blobUrl = URL.createObjectURL(blob);
 
-          /* 자동 다운로드 실행 */
-          var a = document.createElement('a');
-          a.href = blobUrl;
-          a.download = fileName;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-
-          savedRecordings.unshift({
+          var recObj = {
             id: Date.now(),
             name: fileName,
+            mimeType: usedMime,
+            blob: blob,
             url: blobUrl,
             sizeText: formatFileSize(blob.size),
             durationText: formatMinSec(finalDuration),
-            savedAt: formatAmPmShort(new Date())
-          });
+            savedAt: formatAmPmShort(new Date()),
+            uploadState: 'idle', // 'idle' | 'uploading' | 'done' | 'error'
+            uploadProgress: 0,
+            uploadError: '',
+            driveFileId: '',
+            driveLink: ''
+          };
+          savedRecordings.unshift(recObj);
           renderRecordingsList();
-          showToast('수업 녹화가 완료되어 다운로드 폴더에 저장되었습니다.', 'amber');
+
+          var recSec = document.getElementById('recordings-section');
+          if (recSec) recSec.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+          /* 구글 드라이브 연결 시 -> 내 컴퓨터 다운로드 없이 바로 구글 드라이브로 업로드 */
+          if (isDriveConnected()) {
+            uploadRecordingById(recObj.id);
+          } else {
+            showToast('녹화가 완료되었습니다. 아래 [구글 드라이브에 올리기]를 눌러 저장하세요.', 'amber');
+          }
         }
       };
 
-      /* 브라우저 상단 '공유 중지' 바를 눌렀을 때도 안전하게 저장 */
       if (videoTracks[0]) {
         videoTracks[0].onended = function() {
           if (isRecording) stopClassRecording();
@@ -1091,7 +1504,7 @@
       updateRecordingUi();
 
       if (displayAudioTracks.length === 0) {
-        showToast('녹화가 시작되었습니다. (학생 소리까지 녹음하려면 다음엔 탭 오디오 공유를 켜주세요)', 'amber');
+        showToast('녹화가 시작되었습니다. (학생 소리까지 녹음하려면 탭 오디오 공유를 켜주세요)', 'amber');
       } else {
         showToast('수업 녹화가 시작되었습니다. (화면 + 양쪽 목소리 녹음 중)', 'rose');
       }
@@ -1209,16 +1622,47 @@
         return;
       }
       section.classList.remove('hidden');
+
       listEl.innerHTML = savedRecordings.map(function(rec) {
-        return '<div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200/80">' +
-          '<div class="min-w-0">' +
-            '<p class="text-xs sm:text-sm font-bold text-slate-800 truncate">' + escapeHtml(rec.name) + '</p>' +
-            '<p class="text-[11px] text-slate-500 mt-0.5">녹화 길이 ' + escapeHtml(rec.durationText) + ' · ' + escapeHtml(rec.sizeText) + ' · ' + escapeHtml(rec.savedAt) + ' 저장됨</p>' +
+        var progressHtml = '';
+        var actionButtons = '';
+
+        if (rec.uploadState === 'uploading') {
+          progressHtml = '<div class="mt-2 space-y-1">' +
+            '<div class="flex items-center justify-between text-[11px] font-bold text-indigo-700">' +
+              '<span id="rec-progress-pct-' + rec.id + '">구글 드라이브 업로드 중 ' + rec.uploadProgress + '%</span>' +
+              '<span>창을 닫지 마세요</span>' +
+            '</div>' +
+            '<div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden">' +
+              '<div id="rec-progress-bar-' + rec.id + '" class="h-full bg-indigo-600 transition-all duration-200" style="width:' + rec.uploadProgress + '%"></div>' +
+            '</div>' +
+          '</div>';
+        } else if (rec.uploadState === 'done') {
+          progressHtml = '<p class="text-[11px] font-bold text-emerald-600 mt-1">구글 드라이브 저장 완료</p>';
+          actionButtons =
+            '<a href="' + escapeHtml(rec.driveLink) + '" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">드라이브에서 열기</a>' +
+            '<button type="button" onclick="shareAndCopyDriveLink(' + rec.id + ')" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold cursor-pointer">학생 공유 링크 복사</button>';
+        } else {
+          if (rec.uploadState === 'error') {
+            progressHtml = '<p class="text-[11px] font-bold text-rose-600 mt-1">업로드 오류: ' + escapeHtml(rec.uploadError) + '</p>';
+          }
+          actionButtons =
+            '<button type="button" onclick="uploadRecordingById(' + rec.id + ')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">구글 드라이브에 올리기</button>' +
+            '<a href="' + rec.url + '" download="' + escapeHtml(rec.name) + '" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 text-xs font-semibold">PC 백업</a>';
+        }
+
+        return '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">' +
+          '<div class="flex flex-wrap items-center justify-between gap-2">' +
+            '<div class="min-w-0">' +
+              '<p class="text-xs sm:text-sm font-bold text-slate-800 truncate">' + escapeHtml(rec.name) + '</p>' +
+              '<p class="text-[11px] text-slate-500 mt-0.5">녹화 길이 ' + escapeHtml(rec.durationText) + ' · ' + escapeHtml(rec.sizeText) + ' · ' + escapeHtml(rec.savedAt) + '</p>' +
+            '</div>' +
+            '<div class="flex flex-wrap items-center gap-1.5 shrink-0">' +
+              '<button type="button" onclick="playSavedRecording(' + rec.id + ')" title="녹화 영상을 바로 재생합니다" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-800 text-xs font-semibold cursor-pointer">재생</button>' +
+              actionButtons +
+            '</div>' +
           '</div>' +
-          '<div class="flex items-center gap-1.5 shrink-0">' +
-            '<button type="button" onclick="playSavedRecording(' + rec.id + ')" title="녹화 영상을 바로 재생합니다" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-800 text-xs font-semibold cursor-pointer">재생</button>' +
-            '<a href="' + rec.url + '" download="' + escapeHtml(rec.name) + '" title="컴퓨터에 다시 저장합니다" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">다시 저장</a>' +
-          '</div>' +
+          progressHtml +
         '</div>';
       }).join('');
     }
@@ -1331,7 +1775,6 @@
       var tOnline = Boolean(teacher && teacher.online && teacher.streamId);
       var sOnline = Boolean(student && student.online && student.streamId);
 
-      /* 1. 선생님 카메라 타일 */
       var tStandby = document.getElementById('teacher-standby-overlay');
       var tCamOff = document.getElementById('teacher-cam-off-overlay');
       var tShield = document.getElementById('teacher-local-shield');
@@ -1361,7 +1804,6 @@
         tDot.className = 'w-1.5 h-1.5 rounded-full ' + (tOnline ? 'bg-emerald-400' : 'bg-slate-400');
       }
 
-      /* 2. 학생 카메라 타일 */
       var sStandby = document.getElementById('student-standby-overlay');
       var sCamOff = document.getElementById('student-cam-off-overlay');
       var sShield = document.getElementById('student-local-shield');
@@ -1391,7 +1833,6 @@
         sDot.className = 'w-1.5 h-1.5 rounded-full ' + (sOnline ? 'bg-emerald-400' : 'bg-slate-400');
       }
 
-      /* 3. 화면 공유 타일 */
       var guideEl = document.getElementById('teacher-screen-guide');
       if (isLocalSharing && myScreenStreamId) {
         setIframeSrc('iframe-screen', buildPushScreenUrl(myScreenStreamId), 'screen');
@@ -1645,7 +2086,12 @@
     function initFirebase() {
       try {
         var savedCfg = localStorage.getItem(LOCAL_CFG_KEY);
-        if (savedCfg) globalConfig = Object.assign({ pin: '1234' }, JSON.parse(savedCfg));
+        if (savedCfg) globalConfig = Object.assign({
+          pin: '1234',
+          gdriveClientId: '',
+          gdriveFolderName: '화상과외 녹화영상',
+          gdriveOnly: true
+        }, JSON.parse(savedCfg));
         var lastStuName = localStorage.getItem(LOCAL_NAME_KEY);
         if (lastStuName) document.getElementById('stu-name-input').value = lastStuName;
         if (sessionStorage.getItem(SESSION_TEACHER_KEY) === '1') {
@@ -1658,6 +2104,7 @@
       if (paramRoom) currentRoomId = sanitizeRoomId(paramRoom);
       syncRoomLabelsUi();
       applyStageLayoutClass();
+      updateDriveStatusUi();
 
       if (typeof firebase === 'undefined') {
         document.getElementById('sync-status-text').textContent = '인터넷 연결 필요';
@@ -1680,9 +2127,15 @@
 
         db.ref(ROOT_PATH + '/config').on('value', function(snap) {
           var val = snap.val();
-          if (val && val.pin) {
-            globalConfig.pin = String(val.pin);
+          if (val) {
+            globalConfig = Object.assign({
+              pin: '1234',
+              gdriveClientId: '',
+              gdriveFolderName: '화상과외 녹화영상',
+              gdriveOnly: true
+            }, val);
             saveLocalConfig();
+            updateDriveStatusUi();
           } else {
             db.ref(ROOT_PATH + '/config/pin').set(globalConfig.pin || '1234');
           }
