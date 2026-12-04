@@ -471,12 +471,12 @@
       </div>
     </section>
 
-    <!-- 4. 월별 캘린더 일일학습지 배포 관리 (월화수목금토일 · 고1/고2/고3 · 일괄 공통 랜덤 비번 자동 생성) -->
+    <!-- 4. 월별 캘린더 일일학습지 배포 관리 (월화수목금토일 · 고1/고2/고3 · 비번 통일/개별 선택) -->
     <section class="card-surface rounded-3xl p-5 sm:p-6 space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h3 class="text-base sm:text-lg font-extrabold text-slate-900">📚 월별 일일학습지 캘린더 & 랜덤 비밀번호 관리</h3>
-          <p class="text-xs text-slate-500 mt-0.5">달력의 날짜·요일(월~일) 및 학년(고1·고2·고3)을 선택해 여러 파일을 한 번에 올리면 <strong>하나의 공통 랜덤 비밀번호</strong>가 자동 생성됩니다.</p>
+          <p class="text-xs text-slate-500 mt-0.5">달력의 날짜·요일(월~일) 및 학년(고1·고2·고3)을 선택하고, 파일 업로드 시 <strong>비번 통일 또는 개별</strong>을 골라 올리세요.</p>
         </div>
 
         <div class="flex items-center gap-1.5 bg-slate-100 border border-slate-200 rounded-2xl p-1 self-start sm:self-auto shrink-0">
@@ -521,11 +521,24 @@
             </div>
 
             <div>
-              <label class="block text-xs font-extrabold text-indigo-950 mb-1.5">3. 학습지 파일 올리기 (여러 파일 = 비번 1개 공통 발급)</label>
+              <label class="block text-xs font-extrabold text-indigo-950 mb-1.5">3. 비밀번호 발급 방식 선택</label>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="btn-pw-mode-unified" onclick="selectPwIssueMode('unified')" class="py-2 px-2.5 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow-sm transition cursor-pointer">
+                  🔗 비번 통일 (1개)
+                </button>
+                <button type="button" id="btn-pw-mode-individual" onclick="selectPwIssueMode('individual')" class="py-2 px-2.5 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition cursor-pointer">
+                  🔢 비번 개별 (파일별)
+                </button>
+              </div>
+              <p id="pw-mode-desc" class="text-[11px] font-semibold text-indigo-900/75 mt-1">한 번에 올리는 파일들에 같은 4자리 랜덤 비밀번호 1개를 발급합니다.</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-extrabold text-indigo-950 mb-1.5">4. 학습지 파일 올리기</label>
               <label class="group cursor-pointer block p-3.5 rounded-2xl border-2 border-dashed border-indigo-300 bg-white hover:bg-indigo-50/70 hover:border-indigo-500 text-center transition">
                 <span class="text-xl">📑</span>
                 <p class="text-xs font-extrabold text-indigo-700 mt-1">파일 선택하여 즉시 배포하기 (여러 개 동시 선택 가능)</p>
-                <p class="text-[11px] text-slate-500 mt-0.5">한 번에 올린 파일들은 모두 같은 4자리 랜덤 비밀번호로 묶입니다</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">선택한 비밀번호 방식대로 4자리 랜덤 비번이 자동 발급됩니다</p>
                 <input type="file" multiple accept="application/pdf,image/*,.hwp,.hwpx,.doc,.docx" class="hidden" onchange="uploadTeacherPdf(event)" />
               </label>
             </div>
@@ -693,6 +706,7 @@
     var adminCalMonth = initToday.getMonth() + 1;
     var selectedAdminCalDate = initTodayYmd;
     var selectedUploadGrade = '고1';
+    var pwIssueMode = 'unified'; // 'unified'(통일) | 'individual'(개별)
     var adminPdfViewMode = 'selectedDate';
     var pendingDownloadPdfId = null;
 
@@ -1678,7 +1692,7 @@
       }
     }
 
-    /* ---------- 선생님용 월별 캘린더 & 일괄 공통 랜덤 비번 자동 생성 업로드 ---------- */
+    /* ---------- 선생님용 월별 캘린더 & 비번 통일/개별 선택 업로드 ---------- */
     function changeAdminCalMonth(delta) {
       adminCalMonth += delta;
       if (adminCalMonth < 1) { adminCalMonth = 12; adminCalYear -= 1; }
@@ -1732,6 +1746,29 @@
       });
     }
 
+    function selectPwIssueMode(mode) {
+      pwIssueMode = mode === 'individual' ? 'individual' : 'unified';
+      var btnUni = document.getElementById('btn-pw-mode-unified');
+      var btnInd = document.getElementById('btn-pw-mode-individual');
+      var descEl = document.getElementById('pw-mode-desc');
+
+      if (btnUni) {
+        btnUni.className = pwIssueMode === 'unified'
+          ? 'py-2 px-2.5 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow-sm transition cursor-pointer'
+          : 'py-2 px-2.5 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition cursor-pointer';
+      }
+      if (btnInd) {
+        btnInd.className = pwIssueMode === 'individual'
+          ? 'py-2 px-2.5 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow-sm transition cursor-pointer'
+          : 'py-2 px-2.5 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition cursor-pointer';
+      }
+      if (descEl) {
+        descEl.textContent = pwIssueMode === 'individual'
+          ? '올리는 파일마다 각각 다른 4자리 랜덤 비밀번호를 발급합니다.'
+          : '한 번에 올리는 파일들에 같은 4자리 랜덤 비밀번호 1개를 발급합니다.';
+      }
+    }
+
     function setAdminPdfViewMode(mode) {
       adminPdfViewMode = mode;
       var btnDate = document.getElementById('btn-adm-view-date');
@@ -1756,6 +1793,7 @@
       var targetMonth = targetYmd.slice(0, 7);
       var targetDay = getKoreanDayName(targetDateObj);
       var targetGrade = selectedUploadGrade;
+      var currentModeChoice = pwIssueMode;
 
       var validFiles = files.filter(function(f) {
         if (f.size > 15 * 1024 * 1024) {
@@ -1766,7 +1804,6 @@
       });
       if (validFiles.length === 0) { e.target.value = ''; return; }
 
-      // 한 번에 선택한 모든 파일에 동일한 4자리 랜덤 비밀번호 1개 발급
       var sharedAutoPw = generateRandomPassword();
       var baseId = Date.now();
       var createdItems = new Array(validFiles.length);
@@ -1775,13 +1812,14 @@
       validFiles.forEach(function(file, idx) {
         var reader = new FileReader();
         reader.onload = function() {
+          var assignedPw = currentModeChoice === 'individual' ? generateRandomPassword() : sharedAutoPw;
           createdItems[idx] = {
             id: baseId + idx,
             dateStr: targetYmd,
             month: targetMonth,
             dayOfWeek: targetDay,
             grade: targetGrade,
-            password: sharedAutoPw,
+            password: assignedPw,
             name: file.name,
             uploadedAt: formatDateYMD(new Date()) + ' ' + formatAmPmShort(new Date()),
             dataUrl: reader.result
@@ -1794,13 +1832,22 @@
 
             var alertBox = document.getElementById('admin-last-uploaded-alert');
             if (alertBox) {
-              var pwLabel = createdItems.length > 1 ? '공통 자동 비번' : '자동 비번';
-              var headerLine = '<div>✅ [' + escapeHtml(targetYmd) + ' (' + escapeHtml(targetDay) + ') · ' + escapeHtml(targetGrade) + '] ' +
-                createdItems.length + '개 파일 배포 완료 → ' + pwLabel + ': <span class="underline text-amber-200 font-black text-sm tracking-wider">' + escapeHtml(sharedAutoPw) + '</span></div>';
-              var fileLines = createdItems.map(function(it) {
-                return '<div class="text-[11px] text-emerald-100 pl-2 truncate">• ' + escapeHtml(it.name) + '</div>';
-              }).join('');
-              alertBox.innerHTML = headerLine + fileLines;
+              if (currentModeChoice === 'individual') {
+                var indHeader = '<div>✅ [' + escapeHtml(targetYmd) + ' (' + escapeHtml(targetDay) + ') · ' + escapeHtml(targetGrade) + '] ' +
+                  createdItems.length + '개 파일 배포 완료 (개별 비번 발급)</div>';
+                var indLines = createdItems.map(function(it) {
+                  return '<div class="text-[11px] text-emerald-100 pl-2">• ' + escapeHtml(it.name) +
+                    ' → 비번: <span class="underline text-amber-200 font-black tracking-wider">' + escapeHtml(it.password) + '</span></div>';
+                }).join('');
+                alertBox.innerHTML = indHeader + indLines;
+              } else {
+                var uniHeader = '<div>✅ [' + escapeHtml(targetYmd) + ' (' + escapeHtml(targetDay) + ') · ' + escapeHtml(targetGrade) + '] ' +
+                  createdItems.length + '개 파일 배포 완료 → 공통 비번: <span class="underline text-amber-200 font-black text-sm tracking-wider">' + escapeHtml(sharedAutoPw) + '</span></div>';
+                var uniLines = createdItems.map(function(it) {
+                  return '<div class="text-[11px] text-emerald-100 pl-2 truncate">• ' + escapeHtml(it.name) + '</div>';
+                }).join('');
+                alertBox.innerHTML = uniHeader + uniLines;
+              }
               alertBox.classList.remove('hidden');
             }
           }
@@ -1910,7 +1957,7 @@
               '<button type="button" onclick="deletePdf(' + p.id + ')" class="shrink-0 text-rose-500 hover:text-rose-700 font-bold cursor-pointer">삭제</button>' +
             '</div>' +
             '<div class="flex flex-wrap items-center justify-between gap-2 bg-white border border-indigo-100 rounded-xl px-2.5 py-1.5">' +
-              '<span class="font-black text-indigo-700 text-xs">🔑 랜덤 비번: <span class="text-sm tracking-wider text-rose-600">' + safePw + '</span></span>' +
+              '<span class="font-black text-indigo-700 text-xs">🔑 비번: <span class="text-sm tracking-wider text-rose-600">' + safePw + '</span></span>' +
               '<div class="flex items-center gap-1.5">' +
                 '<button type="button" onclick="copyPdfPasswordText(' + p.id + ')" class="px-2 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px] cursor-pointer">📋 복사</button>' +
                 '<button type="button" onclick="regeneratePdfRandomPassword(' + p.id + ')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] cursor-pointer">🔄 새 비번</button>' +
