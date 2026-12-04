@@ -40,6 +40,19 @@
 </head>
 <body class="min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-900">
 
+  <!-- 카카오톡 내장 브라우저 경고 배너 (모바일 카톡으로 열었을 때 자동 표시) -->
+  <div id="inapp-warning-banner" class="hidden bg-amber-400 text-slate-950 px-4 py-3 border-b border-amber-500">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
+      <div class="text-xs sm:text-sm font-extrabold leading-snug">
+        ⚠️ 현재 <strong>카카오톡 내부 창</strong>으로 열려 있어 선생님 화면·소리가 차단될 수 있습니다. 반드시 <strong>크롬(Chrome)</strong> 또는 <strong>사파리(Safari)</strong>로 열어주세요!
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" id="btn-open-chrome" onclick="openInExternalBrowser()" class="px-3.5 py-1.5 rounded-xl bg-slate-950 text-white text-xs font-extrabold shadow-sm cursor-pointer">🌐 크롬으로 바로 열기</button>
+        <button type="button" onclick="document.getElementById('inapp-warning-banner').classList.add('hidden')" class="px-2.5 py-1.5 rounded-xl bg-amber-300 text-slate-900 text-xs font-bold cursor-pointer">닫기</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 상단 네비게이션 -->
   <header class="sticky top-0 z-40 glass-header border-b border-slate-200/80">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
@@ -181,7 +194,7 @@
           <h4 class="text-sm font-extrabold text-slate-900">💬 카카오톡 실시간 화상 과외 초대장</h4>
           <button type="button" onclick="toggleKakaoBox(false)" class="text-xs font-bold text-slate-500 hover:text-slate-800 cursor-pointer">닫기 ✕</button>
         </div>
-        <textarea id="kakao-invite-text" rows="5" class="w-full rounded-xl border border-amber-200 p-3 text-xs leading-relaxed bg-white font-medium text-slate-800 focus:outline-none focus:border-amber-400"></textarea>
+        <textarea id="kakao-invite-text" rows="6" class="w-full rounded-xl border border-amber-200 p-3 text-xs leading-relaxed bg-white font-medium text-slate-800 focus:outline-none focus:border-amber-400"></textarea>
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" onclick="copyKakaoInvite()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 cursor-pointer">📋 초대장 복사</button>
           <button type="button" onclick="launchKakaoApp()" class="px-4 py-2 rounded-xl bg-[#FEE500] text-[#191919] text-xs font-extrabold hover:bg-[#f5dc00] cursor-pointer">💬 카카오톡 앱 열기</button>
@@ -217,35 +230,41 @@
           <div id="video-stage-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3 min-h-[340px] sm:min-h-[430px] relative">
 
             <!-- 상대방 화면 카드 (학생이면 선생님 화면, 선생님이면 학생 화면) -->
-            <div id="remote-tile" class="relative rounded-2xl overflow-hidden bg-slate-900 border-2 border-slate-800 flex items-center justify-center min-h-[240px] sm:min-h-[360px]">
-              <video id="remote-video" autoplay playsinline class="w-full h-full object-contain bg-black"></video>
-              <div id="remote-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-center p-4 bg-slate-900/95">
+            <div id="remote-tile" onclick="resumeAndUnmuteRemoteVideo()" class="relative rounded-2xl overflow-hidden bg-slate-900 border-2 border-slate-800 flex items-center justify-center min-h-[240px] sm:min-h-[360px]">
+              <video id="remote-video" autoplay playsinline webkit-playsinline class="w-full h-full object-contain bg-black"></video>
+
+              <!-- 모바일 자동재생 차단 시 나타나는 소리 켜기/재생 오버레이 -->
+              <button type="button" id="remote-unmute-btn" onclick="resumeAndUnmuteRemoteVideo(event)" class="hidden absolute z-20 px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-extrabold shadow-2xl border-2 border-white animate-bounce cursor-pointer">
+                🔊 화면 재생 · 소리 켜기 (터치)
+              </button>
+
+              <div id="remote-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-center p-4 bg-slate-900/95 z-10">
                 <div class="w-16 h-16 rounded-full bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-2xl mb-3">👩‍🏫</div>
                 <p id="remote-placeholder-title" class="text-sm sm:text-base font-extrabold text-white">선생님 화면 대기 중</p>
-                <p class="text-xs text-slate-400 mt-1">상대방이 같은 방 코드로 입장해 수업을 시작하면 자동으로 화면이 표시됩니다.</p>
+                <p id="remote-placeholder-sub" class="text-xs text-slate-400 mt-1">상대방이 같은 방 코드로 입장해 수업을 시작하면 자동으로 화면이 표시됩니다.</p>
               </div>
-              <div class="absolute top-3 left-3 flex items-center gap-1.5 z-10">
+              <div class="absolute top-3 left-3 flex items-center gap-1.5 z-20">
                 <span id="remote-role-badge" class="px-2.5 py-1 rounded-full bg-indigo-600/90 backdrop-blur-sm text-white text-[11px] font-extrabold shadow-sm">선생님 화면</span>
                 <span id="remote-share-badge" class="hidden px-2.5 py-1 rounded-full bg-emerald-600/95 text-white text-[11px] font-extrabold shadow-sm">🖥️ 화면 공유 중</span>
               </div>
-              <button type="button" onclick="toggleFullscreen('remote-tile')" title="전체 화면" class="absolute top-3 right-3 z-10 px-2.5 py-1 rounded-lg bg-black/60 hover:bg-black/80 text-white text-xs font-bold cursor-pointer">⛶ 확대</button>
-              <div class="absolute bottom-3 left-3 z-10 px-3 py-1 rounded-xl bg-black/60 backdrop-blur-sm text-xs font-bold text-white" id="remote-name-label">대기 중</div>
+              <button type="button" onclick="toggleFullscreen('remote-tile', event)" title="전체 화면" class="absolute top-3 right-3 z-20 px-2.5 py-1 rounded-lg bg-black/60 hover:bg-black/80 text-white text-xs font-bold cursor-pointer">⛶ 확대</button>
+              <div class="absolute bottom-3 left-3 z-20 px-3 py-1 rounded-xl bg-black/60 backdrop-blur-sm text-xs font-bold text-white" id="remote-name-label">대기 중</div>
             </div>
 
             <!-- 내 화면 카드 -->
             <div id="local-tile" class="relative rounded-2xl overflow-hidden bg-slate-900 border-2 border-slate-800 flex items-center justify-center min-h-[240px] sm:min-h-[360px]">
-              <video id="local-video" autoplay playsinline muted class="w-full h-full object-contain bg-black mirror-video"></video>
-              <div id="local-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-center p-4 bg-slate-900/95">
+              <video id="local-video" autoplay playsinline webkit-playsinline muted class="w-full h-full object-contain bg-black mirror-video"></video>
+              <div id="local-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-center p-4 bg-slate-900/95 z-10">
                 <div class="w-16 h-16 rounded-full bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-2xl mb-3">🎓</div>
                 <p id="local-placeholder-title" class="text-sm sm:text-base font-extrabold text-white">내 화면 (학생)</p>
                 <p class="text-xs text-slate-400 mt-1">위의 [화상 수업 시작] 또는 [화면공유로 시작] 버튼을 눌러주세요.</p>
               </div>
-              <div class="absolute top-3 left-3 flex items-center gap-1.5 z-10">
+              <div class="absolute top-3 left-3 flex items-center gap-1.5 z-20">
                 <span id="local-role-badge" class="px-2.5 py-1 rounded-full bg-emerald-600/90 backdrop-blur-sm text-white text-[11px] font-extrabold shadow-sm">내 화면 (학생)</span>
                 <span id="local-share-badge" class="hidden px-2.5 py-1 rounded-full bg-amber-500 text-slate-950 text-[11px] font-extrabold shadow-sm">🖥️ 내 화면 공유 중</span>
               </div>
-              <button type="button" onclick="toggleFullscreen('local-tile')" title="전체 화면" class="absolute top-3 right-3 z-10 px-2.5 py-1 rounded-lg bg-black/60 hover:bg-black/80 text-white text-xs font-bold cursor-pointer">⛶ 확대</button>
-              <div class="absolute bottom-3 left-3 z-10 px-3 py-1 rounded-xl bg-black/60 backdrop-blur-sm text-xs font-bold text-white" id="local-name-label">미접속</div>
+              <button type="button" onclick="toggleFullscreen('local-tile', event)" title="전체 화면" class="absolute top-3 right-3 z-20 px-2.5 py-1 rounded-lg bg-black/60 hover:bg-black/80 text-white text-xs font-bold cursor-pointer">⛶ 확대</button>
+              <div class="absolute bottom-3 left-3 z-20 px-3 py-1 rounded-xl bg-black/60 backdrop-blur-sm text-xs font-bold text-white" id="local-name-label">미접속</div>
             </div>
           </div>
 
@@ -382,7 +401,7 @@
   </footer>
 
   <script>
-    /* 기존 Firebase 프로젝트 설정 유지 (경로만 화상 과외 전용으로 분리) */
+    /* 기존 Firebase 프로젝트 설정 유지 (화상 과외 전용 경로) */
     var firebaseConfig = {
       apiKey: "AIzaSyA9wCGeevLAsTBuEYfvl748c6djrXT4F6Q",
       authDomain: "selfstudy-e20c2.firebaseapp.com",
@@ -398,7 +417,9 @@
     var rtcConfig = {
       iceServers: [
         { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' }
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' },
+        { urls: 'stun:stun.cloudflare.com:3478' }
       ]
     };
 
@@ -414,6 +435,7 @@
 
     /* 미디어 & WebRTC 변수 */
     var localStream = null;
+    var remoteMediaStream = null;
     var cameraTrackBackup = null;
     var screenStream = null;
     var isScreenSharing = false;
@@ -428,6 +450,9 @@
     var currentLogId = null;
     var participantDisconnectRef = null;
     var logDisconnectRef = null;
+    var offerTimer = null;
+    var lastHandledStuReady = null;
+    var autoRetryCount = 0;
 
     /* 타이머 상태 */
     var timerState = { elapsedMs: 0, running: false, startedAt: null };
@@ -437,6 +462,33 @@
     var wbDrawing = false, wbLastPt = null;
     var wbColor = '#0F172A', wbWidth = 3;
     var wbStrokesRef = null, wbStrokeAddedHandler = null, wbStrokeValueHandler = null;
+
+    /* ---------- 카카오톡 인앱 브라우저 감지 ---------- */
+    function checkInAppBrowser() {
+      var ua = navigator.userAgent || '';
+      var isKakao = /KAKAOTALK/i.test(ua);
+      var isAndroid = /Android/i.test(ua);
+      var isIOS = /iPhone|iPad|iPod/i.test(ua);
+      if (isKakao) {
+        var banner = document.getElementById('inapp-warning-banner');
+        var btn = document.getElementById('btn-open-chrome');
+        if (banner) banner.classList.remove('hidden');
+        if (btn && isIOS) {
+          btn.textContent = 'Safari 열기 안내';
+        }
+      }
+    }
+
+    function openInExternalBrowser() {
+      var ua = navigator.userAgent || '';
+      var url = window.location.href;
+      if (/Android/i.test(ua)) {
+        var noProto = url.replace(/^https?:\/\//i, '');
+        window.location.href = 'intent://' + noProto + '#Intent;scheme=https;package=com.android.chrome;end';
+      } else {
+        alert('화면 오른쪽 아래(또는 위) 메뉴(⋮ 또는 공유 아이콘)를 눌러 [Safari로 열기]를 선택해 주세요.');
+      }
+    }
 
     /* ---------- 유틸리티 ---------- */
     function escapeHtml(str) {
@@ -544,6 +596,13 @@
         var statusEl = document.getElementById('sync-status-text');
         statusEl.textContent = '실시간 화상·화면공유 서버 연결됨';
         statusEl.className = 'text-[11px] text-emerald-600 font-bold truncate';
+
+        /* 모바일 화면 전환/절전 복귀 시 온라인 상태 자동 복구 */
+        db.ref('.info/connected').on('value', function(snap) {
+          if (snap.val() === true && isInCall) {
+            restoreMyPresenceAndWatch();
+          }
+        });
 
         db.ref(ROOT_PATH + '/config').on('value', function(snap) {
           var val = snap.val();
@@ -664,7 +723,7 @@
       toggleKakaoBox(true);
     }
 
-    /* ---------- 역할 전환 (학생 / 선생님) & 엄격한 30자리 비밀번호 ---------- */
+    /* ---------- 역할 전환 (학생 / 선생님) & 최대 30자리 비밀번호 ---------- */
     function togglePinVisibility() {
       var inputEl = document.getElementById('pin-input');
       var btnEl = document.getElementById('pin-eye-btn');
@@ -786,7 +845,7 @@
         var msg = '[실시간 화상 과외 수업 안내]\n\n' +
           '1. 화상 과외실 바로 접속하기:\n' + joinUrl + '\n' +
           '(방 코드: ' + currentRoomId + ')\n\n' +
-          '접속 후 이름을 입력하고 [화상 수업 시작] 버튼을 눌러주세요!\n' +
+          '※ 휴대폰은 링크를 연 뒤 꼭 [크롬] 또는 [사파리]로 열어서 이름을 입력하고 [화상 수업 시작]을 눌러주세요!\n' +
           '※ 예비 링크(Google Meet): ' + (globalConfig.meetUrl || 'https://meet.google.com');
         document.getElementById('kakao-invite-text').value = msg;
         document.getElementById('kakao-copy-msg').textContent = '';
@@ -815,12 +874,74 @@
       window.location.href = 'kakaotalk://launch';
     }
 
-    /* ---------- WebRTC 실시간 양방향 화상 & 화면 공유 ---------- */
+    /* ---------- 모바일 원격 비디오 자동재생 복구 & 소리 켜기 ---------- */
+    function tryPlayRemoteVideo() {
+      var remoteVid = document.getElementById('remote-video');
+      var unmuteBtn = document.getElementById('remote-unmute-btn');
+      if (!remoteVid || !remoteVid.srcObject) return;
+
+      remoteVid.muted = false;
+      var playPromise = remoteVid.play();
+      if (playPromise && typeof playPromise.then === 'function') {
+        playPromise.then(function() {
+          if (unmuteBtn) unmuteBtn.classList.add('hidden');
+        }).catch(function() {
+          /* 모바일 자동재생 정책으로 막혔을 때: 음소거 상태로 영상부터 즉시 재생하고 소리 켜기 버튼 표시 */
+          remoteVid.muted = true;
+          remoteVid.play().catch(function() {});
+          if (unmuteBtn) unmuteBtn.classList.remove('hidden');
+        });
+      }
+    }
+
+    function resumeAndUnmuteRemoteVideo(e) {
+      if (e) e.stopPropagation();
+      var remoteVid = document.getElementById('remote-video');
+      var unmuteBtn = document.getElementById('remote-unmute-btn');
+      if (!remoteVid || !remoteVid.srcObject) return;
+      remoteVid.muted = false;
+      remoteVid.play().then(function() {
+        if (unmuteBtn) unmuteBtn.classList.add('hidden');
+        showToast('🔊 상대방 화면과 소리가 켜졌습니다.');
+      }).catch(function() {
+        remoteVid.muted = true;
+        remoteVid.play().catch(function() {});
+      });
+    }
+
+    /* ---------- WebRTC 실시간 양방향 화상 & 화면 공유 (충돌 방지 세션 구조) ---------- */
     function cleanupRtc() {
+      if (offerTimer) { clearTimeout(offerTimer); offerTimer = null; }
       rtcCleanupFns.forEach(function(fn) { try { fn(); } catch (e) {} });
       rtcCleanupFns = [];
-      if (pc) { try { pc.close(); } catch (e) {} pc = null; }
+      if (pc) {
+        try {
+          pc.ontrack = null;
+          pc.onicecandidate = null;
+          pc.onconnectionstatechange = null;
+          pc.oniceconnectionstatechange = null;
+          pc.close();
+        } catch (e) {}
+        pc = null;
+      }
+      remoteMediaStream = null;
       activeOfferId = null;
+    }
+
+    function restoreMyPresenceAndWatch() {
+      if (!isFirebaseReady || !db || !isInCall) return;
+      var myName = document.getElementById('user-name-input').value.trim() || (currentRole === 'teacher' ? '선생님' : '학생');
+      var myPartRef = roomRef('participants/' + currentRole);
+      myPartRef.set({
+        name: myName,
+        role: currentRole,
+        online: true,
+        sharing: isScreenSharing,
+        joinedAt: formatAmPmShort(new Date()),
+        ts: Date.now()
+      }).catch(function() {});
+      participantDisconnectRef = myPartRef.onDisconnect();
+      participantDisconnectRef.update({ online: false, sharing: false });
     }
 
     async function startLiveSession(mode) {
@@ -838,34 +959,39 @@
 
       try {
         if (mode === 'screen') {
-          var dispStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+          /* 모바일 호환성을 위해 해상도/프레임을 안정적으로 제한하고 오디오는 마이크 1트랙만 깔끔하게 결합 */
+          var dispStream = await navigator.mediaDevices.getDisplayMedia({
+            video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 15, max: 24 } },
+            audio: false
+          });
+          var combined = new MediaStream();
+          dispStream.getVideoTracks().forEach(function(t) { combined.addTrack(t); });
           try {
             var micOnly = await navigator.mediaDevices.getUserMedia({ audio: true });
-            micOnly.getAudioTracks().forEach(function(t) { dispStream.addTrack(t); });
+            micOnly.getAudioTracks().forEach(function(t) { combined.addTrack(t); });
           } catch (micErr) {}
-          localStream = dispStream;
+          localStream = combined;
           isScreenSharing = true;
           isCamOn = true;
-          isMicOn = true;
-          if (dispStream.getVideoTracks()[0]) {
-            dispStream.getVideoTracks()[0].onended = function() {
-              if (isScreenSharing) toggleScreenShare();
+          isMicOn = combined.getAudioTracks().length > 0;
+          if (combined.getVideoTracks()[0]) {
+            combined.getVideoTracks()[0].onended = function() {
+              if (isScreenSharing) stopScreenShareAndRestoreCam();
             };
           }
         } else {
           try {
             localStream = await navigator.mediaDevices.getUserMedia({
-              video: { width: { ideal: 1280 }, height: { ideal: 720 } },
+              video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 20, max: 30 } },
               audio: true
             });
           } catch (camErr) {
-            /* 웹캠이 없는 PC의 경우 마이크만이라도 연결 */
             localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
             showToast('카메라가 없어 음성 전용으로 입장했습니다. 화면 공유는 사용 가능합니다.', 'amber');
           }
           isScreenSharing = false;
           isCamOn = localStream.getVideoTracks().length > 0;
-          isMicOn = true;
+          isMicOn = localStream.getAudioTracks().length > 0;
         }
       } catch (e) {
         alert('카메라, 마이크 또는 화면 공유 권한을 허용해 주세요.');
@@ -873,25 +999,14 @@
       }
 
       isInCall = true;
+      autoRetryCount = 0;
       updateLocalVideoUi();
       updateControlButtonsUi();
       startClassTimer();
 
       var now = new Date();
-      var myPresence = {
-        name: myName,
-        role: currentRole,
-        online: true,
-        sharing: isScreenSharing,
-        joinedAt: formatAmPmShort(now),
-        ts: now.getTime()
-      };
-
       if (isFirebaseReady && db) {
-        var myPartRef = roomRef('participants/' + currentRole);
-        await myPartRef.set(myPresence);
-        participantDisconnectRef = myPartRef.onDisconnect();
-        participantDisconnectRef.update({ online: false, sharing: false });
+        restoreMyPresenceAndWatch();
 
         /* 학생이면 수업 기록부에 자동 기록 */
         if (currentRole === 'student') {
@@ -916,36 +1031,48 @@
       }
     }
 
-    /* 선생님 = Offer 생성자 / 학생 = Answer 응답자 구조로 충돌 없는 자동 연결 */
+    function scheduleTeacherOffer(delayMs) {
+      if (offerTimer) clearTimeout(offerTimer);
+      offerTimer = setTimeout(function() {
+        offerTimer = null;
+        if (isInCall && localStream && currentRole === 'teacher') {
+          teacherSendOffer();
+        }
+      }, delayMs || 250);
+    }
+
+    /* 선생님 = Offer 생성자 / 학생 = Answer 응답자 (세션별 격리로 충돌 완전 차단) */
     function setupRtcRoleHandlers() {
       cleanupRtc();
       if (!isFirebaseReady || !db || !isInCall) return;
 
       if (currentRole === 'teacher') {
         document.getElementById('rtc-state-badge').textContent = '학생 연결 대기 중...';
-        /* 학생이 이미 있거나 새로 입장하면 즉시 Offer 발송 */
+        lastHandledStuReady = null;
         var stuReadyRef = roomRef('rtc/studentReady');
         var onStuReady = function(snap) {
-          if (snap.val() && isInCall && localStream) {
-            teacherSendOffer();
+          var val = snap.val();
+          if (val && val !== lastHandledStuReady && isInCall && localStream) {
+            lastHandledStuReady = val;
+            scheduleTeacherOffer(300);
           }
         };
         stuReadyRef.on('value', onStuReady);
         rtcCleanupFns.push(function() { stuReadyRef.off('value', onStuReady); });
 
-        /* 선생님도 즉시 1회 Offer 발송 */
-        teacherSendOffer();
+        /* 이미 대기 중인 학생이 있을 수 있으므로 1회 예약 발송 (studentReady 이벤트와 자동 합쳐짐) */
+        scheduleTeacherOffer(400);
       } else {
         document.getElementById('rtc-state-badge').textContent = '선생님 화면 연결 중...';
-        var offerRef = roomRef('rtc/offer');
-        var onOffer = function(snap) {
+        var latestRef = roomRef('rtc/latestOffer');
+        var onLatest = function(snap) {
           var data = snap.val();
           if (!data || !data.sdp || !data.offerId) return;
           if (activeOfferId === data.offerId) return;
           studentHandleOffer(data);
         };
-        offerRef.on('value', onOffer);
-        rtcCleanupFns.push(function() { offerRef.off('value', onOffer); });
+        latestRef.on('value', onLatest);
+        rtcCleanupFns.push(function() { latestRef.off('value', onLatest); });
 
         /* 선생님에게 준비 완료 신호 전송 */
         roomRef('rtc/studentReady').set(Date.now());
@@ -953,9 +1080,18 @@
     }
 
     function createPeerConnectionBase(offerId) {
-      if (pc) { try { pc.close(); } catch (e) {} }
+      if (pc) {
+        try {
+          pc.ontrack = null;
+          pc.onicecandidate = null;
+          pc.onconnectionstatechange = null;
+          pc.oniceconnectionstatechange = null;
+          pc.close();
+        } catch (e) {}
+      }
       pc = new RTCPeerConnection(rtcConfig);
       activeOfferId = offerId;
+      remoteMediaStream = new MediaStream();
 
       if (localStream) {
         localStream.getTracks().forEach(function(track) {
@@ -964,28 +1100,62 @@
       }
 
       pc.ontrack = function(event) {
+        if (!remoteMediaStream) remoteMediaStream = new MediaStream();
+        /* 같은 종류의 옛 트랙이 있다면 교체하여 오디오/비디오 트랙을 하나의 스트림에 안정적으로 합침 */
+        remoteMediaStream.getTracks().forEach(function(existing) {
+          if (existing.kind === event.track.kind) {
+            remoteMediaStream.removeTrack(existing);
+          }
+        });
+        remoteMediaStream.addTrack(event.track);
+
         var remoteVid = document.getElementById('remote-video');
-        var remoteStream = (event.streams && event.streams[0]) ? event.streams[0] : new MediaStream([event.track]);
-        if (remoteVid.srcObject !== remoteStream) {
-          remoteVid.srcObject = remoteStream;
-          remoteVid.play().catch(function() {});
+        if (remoteVid.srcObject !== remoteMediaStream) {
+          remoteVid.srcObject = remoteMediaStream;
         }
-        document.getElementById('remote-placeholder').classList.add('hidden');
-        document.getElementById('rtc-state-badge').textContent = '● 양방향 화상 연결됨';
+        tryPlayRemoteVideo();
+
+        if (event.track.kind === 'video') {
+          document.getElementById('remote-placeholder').classList.add('hidden');
+        }
       };
 
-      pc.onconnectionstatechange = function() {
+      function handleStateUpdate() {
         if (!pc) return;
-        var st = pc.connectionState;
+        var st = pc.connectionState || pc.iceConnectionState;
+        var ice = pc.iceConnectionState;
         var badge = document.getElementById('rtc-state-badge');
-        if (st === 'connected') {
+        var phSub = document.getElementById('remote-placeholder-sub');
+
+        if (st === 'connected' || ice === 'connected' || ice === 'completed') {
+          autoRetryCount = 0;
           badge.textContent = '● 양방향 화상 연결됨';
-        } else if (st === 'connecting') {
-          badge.textContent = '연결 중...';
-        } else if (st === 'disconnected' || st === 'failed') {
-          badge.textContent = '연결 불안정 (재연결 클릭)';
+          var remoteVid = document.getElementById('remote-video');
+          if (remoteVid && remoteVid.srcObject) {
+            document.getElementById('remote-placeholder').classList.add('hidden');
+            tryPlayRemoteVideo();
+          }
+        } else if (st === 'connecting' || ice === 'checking') {
+          badge.textContent = '화상 연결 중...';
+          if (phSub) phSub.textContent = '상대방과 화상 연결을 맞추는 중입니다...';
+        } else if (st === 'failed' || ice === 'failed') {
+          badge.textContent = '네트워크 재연결 중...';
+          if (autoRetryCount < 2) {
+            autoRetryCount += 1;
+            setTimeout(function() {
+              if (isInCall) forceReconnectRtc(true);
+            }, 1500);
+          } else {
+            badge.textContent = '연결 차단됨 (와이파이/데이터 전환 후 재연결)';
+            if (phSub) phSub.textContent = '네트워크 방화벽으로 연결이 막혔습니다. 휴대폰 와이파이↔데이터를 바꾸고 [화상 재연결]을 눌러주세요.';
+          }
+        } else if (st === 'disconnected' || ice === 'disconnected') {
+          badge.textContent = '연결 일시 불안정 (재연결 클릭)';
         }
-      };
+      }
+
+      pc.onconnectionstatechange = handleStateUpdate;
+      pc.oniceconnectionstatechange = handleStateUpdate;
 
       return pc;
     }
@@ -993,102 +1163,108 @@
     async function teacherSendOffer() {
       if (!isInCall || !localStream) return;
       var offerId = 'off_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-
-      /* 이전 시그널링 초기화 (studentReady 제외) */
-      await Promise.all([
-        roomRef('rtc/answer').remove(),
-        roomRef('rtc/teacherCandidates').remove(),
-        roomRef('rtc/studentCandidates').remove()
-      ]);
+      var sessionRef = roomRef('rtc/sessions/' + offerId);
 
       var peer = createPeerConnectionBase(offerId);
       var pending = [];
+      var sessionCleanups = [];
 
       peer.onicecandidate = function(e) {
         if (e.candidate && pc === peer) {
-          roomRef('rtc/teacherCandidates').push({ offerId: offerId, candidate: e.candidate.toJSON() });
+          sessionRef.child('teacherCandidates').push(e.candidate.toJSON());
         }
       };
 
-      var offer = await peer.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: true });
-      await peer.setLocalDescription(offer);
-      await roomRef('rtc/offer').set({ offerId: offerId, type: offer.type, sdp: offer.sdp });
+      try {
+        var offer = await peer.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: true });
+        if (pc !== peer) return;
+        await peer.setLocalDescription(offer);
 
-      var ansRef = roomRef('rtc/answer');
-      var onAns = async function(snap) {
-        var data = snap.val();
-        if (pc !== peer || !data || data.offerId !== offerId || peer.currentRemoteDescription) return;
-        try {
-          await peer.setRemoteDescription(new RTCSessionDescription({ type: data.type, sdp: data.sdp }));
-          while (pending.length) {
-            await peer.addIceCandidate(new RTCIceCandidate(pending.shift())).catch(function() {});
-          }
-        } catch (e) {}
-      };
-      ansRef.on('value', onAns);
+        /* 새 세션에 Offer 저장 후 최신 세션 포인터 갱신 */
+        await sessionRef.child('offer').set({ offerId: offerId, type: offer.type, sdp: offer.sdp });
+        await roomRef('rtc/latestOffer').set({ offerId: offerId, type: offer.type, sdp: offer.sdp, ts: Date.now() });
 
-      var sCandRef = roomRef('rtc/studentCandidates');
-      var onSCand = function(snap) {
-        var item = snap.val();
-        if (pc !== peer || !item || item.offerId !== offerId || !item.candidate) return;
-        if (peer.remoteDescription) peer.addIceCandidate(new RTCIceCandidate(item.candidate)).catch(function() {});
-        else pending.push(item.candidate);
-      };
-      sCandRef.on('child_added', onSCand);
+        var ansRef = sessionRef.child('answer');
+        var onAns = async function(snap) {
+          var data = snap.val();
+          if (pc !== peer || !data || peer.currentRemoteDescription) return;
+          try {
+            await peer.setRemoteDescription(new RTCSessionDescription({ type: data.type, sdp: data.sdp }));
+            while (pending.length) {
+              await peer.addIceCandidate(new RTCIceCandidate(pending.shift())).catch(function() {});
+            }
+          } catch (e) {}
+        };
+        ansRef.on('value', onAns);
 
-      rtcCleanupFns.push(function() {
-        ansRef.off('value', onAns);
-        sCandRef.off('child_added', onSCand);
-      });
+        var sCandRef = sessionRef.child('studentCandidates');
+        var onSCand = function(snap) {
+          var cand = snap.val();
+          if (pc !== peer || !cand) return;
+          if (peer.remoteDescription) peer.addIceCandidate(new RTCIceCandidate(cand)).catch(function() {});
+          else pending.push(cand);
+        };
+        sCandRef.on('child_added', onSCand);
+
+        rtcCleanupFns.push(function() {
+          ansRef.off('value', onAns);
+          sCandRef.off('child_added', onSCand);
+        });
+      } catch (e) {}
     }
 
     async function studentHandleOffer(offerData) {
       if (!isInCall || !localStream) return;
       var offerId = offerData.offerId;
+      var sessionRef = roomRef('rtc/sessions/' + offerId);
       var peer = createPeerConnectionBase(offerId);
       var pending = [];
 
       peer.onicecandidate = function(e) {
         if (e.candidate && pc === peer) {
-          roomRef('rtc/studentCandidates').push({ offerId: offerId, candidate: e.candidate.toJSON() });
+          sessionRef.child('studentCandidates').push(e.candidate.toJSON());
         }
       };
 
-      var tCandRef = roomRef('rtc/teacherCandidates');
+      var tCandRef = sessionRef.child('teacherCandidates');
       var onTCand = function(snap) {
-        var item = snap.val();
-        if (pc !== peer || !item || item.offerId !== offerId || !item.candidate) return;
-        if (peer.remoteDescription) peer.addIceCandidate(new RTCIceCandidate(item.candidate)).catch(function() {});
-        else pending.push(item.candidate);
+        var cand = snap.val();
+        if (pc !== peer || !cand) return;
+        if (peer.remoteDescription) peer.addIceCandidate(new RTCIceCandidate(cand)).catch(function() {});
+        else pending.push(cand);
       };
       tCandRef.on('child_added', onTCand);
       rtcCleanupFns.push(function() { tCandRef.off('child_added', onTCand); });
 
       try {
         await peer.setRemoteDescription(new RTCSessionDescription({ type: offerData.type, sdp: offerData.sdp }));
+        if (pc !== peer) return;
         while (pending.length) {
           await peer.addIceCandidate(new RTCIceCandidate(pending.shift())).catch(function() {});
         }
         var answer = await peer.createAnswer();
+        if (pc !== peer) return;
         await peer.setLocalDescription(answer);
-        await roomRef('rtc/answer').set({ offerId: offerId, type: answer.type, sdp: answer.sdp });
+        await sessionRef.child('answer').set({ offerId: offerId, type: answer.type, sdp: answer.sdp });
       } catch (e) {}
     }
 
-    function forceReconnectRtc() {
+    function forceReconnectRtc(silent) {
       if (!isInCall) {
-        alert('먼저 [화상 수업 시작] 버튼을 눌러주세요.');
+        if (!silent) alert('먼저 [화상 수업 시작] 버튼을 눌러주세요.');
         return;
       }
-      showToast('화상 연결을 새로고침합니다...');
+      if (!silent) showToast('화상 연결을 새로고침합니다...');
+      restoreMyPresenceAndWatch();
       if (currentRole === 'teacher') {
-        teacherSendOffer();
+        scheduleTeacherOffer(150);
       } else {
+        activeOfferId = null;
         roomRef('rtc/studentReady').set(Date.now());
       }
     }
 
-    /* ---------- 화면 공유 (끊김 없는 replaceTrack 전환) ---------- */
+    /* ---------- 화면 공유 (끊김 없는 replaceTrack + 필요 시 자동 재연결) ---------- */
     async function toggleScreenShare() {
       if (!isInCall) {
         startLiveSession('screen');
@@ -1097,7 +1273,10 @@
 
       if (!isScreenSharing) {
         try {
-          screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+          screenStream = await navigator.mediaDevices.getDisplayMedia({
+            video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 15, max: 24 } },
+            audio: false
+          });
         } catch (e) {
           return;
         }
@@ -1137,7 +1316,7 @@
       var restoredTrack = cameraTrackBackup;
       if (!restoredTrack || restoredTrack.readyState === 'ended') {
         try {
-          var cam = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } } });
+          var cam = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 } } });
           restoredTrack = cam.getVideoTracks()[0];
         } catch (e) {
           restoredTrack = null;
@@ -1162,9 +1341,9 @@
       var senders = pc.getSenders();
       var videoSender = senders.find(function(s) { return s.track && s.track.kind === 'video'; });
       if (videoSender) {
-        videoSender.replaceTrack(newTrack).catch(function() { forceReconnectRtc(); });
+        videoSender.replaceTrack(newTrack).catch(function() { forceReconnectRtc(true); });
       } else {
-        forceReconnectRtc();
+        forceReconnectRtc(true);
       }
     }
 
@@ -1196,6 +1375,7 @@
 
       document.getElementById('local-video').srcObject = null;
       document.getElementById('remote-video').srcObject = null;
+      document.getElementById('remote-unmute-btn').classList.add('hidden');
       document.getElementById('local-placeholder').classList.remove('hidden');
       document.getElementById('remote-placeholder').classList.remove('hidden');
       document.getElementById('rtc-state-badge').textContent = '수업 종료됨';
@@ -1233,7 +1413,6 @@
       if (isInCall && localStream) {
         vid.srcObject = localStream;
         vid.play().catch(function() {});
-        /* 화면 공유 시에는 좌우 반전 해제 (글자가 똑바로 보이게) */
         vid.classList.toggle('mirror-video', !isScreenSharing);
         ph.classList.add('hidden');
         shareBadge.classList.toggle('hidden', !isScreenSharing);
@@ -1294,8 +1473,20 @@
         remoteNameEl.textContent = otherRole === 'teacher' ? '선생님 대기 중' : '학생 대기 중';
         remoteShareBadge.classList.add('hidden');
         document.getElementById('remote-placeholder').classList.remove('hidden');
+        document.getElementById('remote-unmute-btn').classList.add('hidden');
       }
     }
+
+    /* 모바일에서 다른 앱(카톡 등) 갔다가 돌아올 때 자동 복구 */
+    document.addEventListener('visibilitychange', function() {
+      if (document.visibilityState === 'visible' && isInCall) {
+        restoreMyPresenceAndWatch();
+        tryPlayRemoteVideo();
+        if (!pc || pc.connectionState === 'disconnected' || pc.connectionState === 'failed' || pc.iceConnectionState === 'failed') {
+          forceReconnectRtc(true);
+        }
+      }
+    });
 
     /* ---------- 레이아웃 전환 & 전체화면 ---------- */
     function setVideoLayout(mode) {
@@ -1326,7 +1517,8 @@
       }
     }
 
-    function toggleFullscreen(elId) {
+    function toggleFullscreen(elId, e) {
+      if (e) e.stopPropagation();
       var el = document.getElementById(elId);
       if (!document.fullscreenElement) {
         if (el.requestFullscreen) el.requestFullscreen();
@@ -1675,6 +1867,7 @@
     }
 
     /* 초기 실행 */
+    checkInAppBrowser();
     initWhiteboardEvents();
     initFirebase();
   </script>
