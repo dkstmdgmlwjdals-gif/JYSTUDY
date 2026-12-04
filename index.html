@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>실시간 화상 과외실 · LIVE TUTORING</title>
+  <title>실시간 화상 과외실 · LIVE STUDIO</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -12,285 +12,571 @@
     :root { color-scheme: light; }
     body {
       font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
-      background-color: #F4F6FB;
-      background-image:
-        radial-gradient(at 0% 0%, rgba(79, 70, 229, 0.08) 0px, transparent 45%),
-        radial-gradient(at 100% 0%, rgba(244, 63, 94, 0.07) 0px, transparent 40%);
+      background-color: #F8FAFC;
       color: #0F172A;
       -webkit-font-smoothing: antialiased;
     }
-    .card-surface {
-      background: rgba(255, 255, 255, 0.97);
-      border: 1px solid rgba(226, 232, 240, 0.9);
-      box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
+    .studio-surface {
+      background: #111318;
+      box-shadow: 0 24px 48px -18px rgba(15, 23, 42, 0.28), 0 4px 12px -2px rgba(15, 23, 42, 0.12);
     }
-    .glass-header {
-      background: rgba(255, 255, 255, 0.92);
+    .clean-card {
+      background: #FFFFFF;
+      border: 1px solid rgba(226, 232, 240, 0.85);
+      box-shadow: 0 4px 20px -6px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.03);
+    }
+    .glass-nav {
+      background: rgba(255, 255, 255, 0.88);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
     }
+    .meet-dock-btn {
+      transition: transform 0.14s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .meet-dock-btn:active {
+      transform: scale(0.95);
+    }
     @keyframes soft-pulse {
       0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.5; transform: scale(0.92); }
+      50% { opacity: 0.45; transform: scale(0.9); }
     }
     .dot-pulse { animation: soft-pulse 1.8s ease-in-out infinite; }
     #whiteboard-canvas { touch-action: none; }
+
+    /* 구글 미트형 3타일 반응형 레이아웃 (DOM 이동 없이 CSS만으로 크기·위치 전환 -> 음성/영상 끊김 0%) */
+    .stage-grid-meet {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      height: 520px;
+    }
+    @media (min-width: 768px) {
+      .stage-grid-meet {
+        grid-template-columns: 1fr 250px;
+        grid-template-rows: 1fr 1fr;
+        height: 580px;
+      }
+      /* 기본 수업(화면공유 OFF): 선생님 화면이 좌측 전체 크게, 학생 화면이 우측 상단에 깔끔하게 떠 있음 */
+      .stage-grid-meet.mode-normal .tile-teacher {
+        grid-column: 1 / 2;
+        grid-row: 1 / 3;
+      }
+      .stage-grid-meet.mode-normal .tile-student {
+        grid-column: 2 / 3;
+        grid-row: 1 / 2;
+      }
+      .stage-grid-meet.mode-normal .tile-screen {
+        display: none;
+      }
+
+      /* 화면 공유 ON: 공유 화면이 좌측 전체 크게, 선생님·학생 얼굴이 우측에 작게 나란히 떠 있음 */
+      .stage-grid-meet.mode-share .tile-screen {
+        display: flex;
+        grid-column: 1 / 2;
+        grid-row: 1 / 3;
+      }
+      .stage-grid-meet.mode-share .tile-teacher {
+        grid-column: 2 / 3;
+        grid-row: 1 / 2;
+      }
+      .stage-grid-meet.mode-share .tile-student {
+        grid-column: 2 / 3;
+        grid-row: 2 / 3;
+      }
+
+      /* 학생 크게 보기 모드 (학생 노트/풀이 확인할 때) */
+      .stage-grid-meet.mode-student-focus .tile-student {
+        grid-column: 1 / 2;
+        grid-row: 1 / 3;
+      }
+      .stage-grid-meet.mode-student-focus .tile-teacher {
+        grid-column: 2 / 3;
+        grid-row: 1 / 2;
+      }
+      .stage-grid-meet.mode-student-focus .tile-screen {
+        display: none;
+      }
+
+      /* 2분할 균등 보기 모드 */
+      .stage-grid-meet.mode-split {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: 1fr;
+      }
+      .stage-grid-meet.mode-split .tile-teacher {
+        grid-column: 1 / 2;
+        grid-row: 1 / 2;
+      }
+      .stage-grid-meet.mode-split .tile-student {
+        grid-column: 2 / 3;
+        grid-row: 1 / 2;
+      }
+      .stage-grid-meet.mode-split .tile-screen {
+        display: none;
+      }
+    }
+
+    /* 모바일 레이아웃 (세로 화면 최적화: 메인 크게 + 본인 화면은 우측 하단 작은 떠있는 창) */
+    @media (max-width: 767px) {
+      .stage-grid-meet {
+        position: relative;
+        display: block;
+        height: 460px;
+      }
+      .stage-grid-meet.mode-normal .tile-teacher {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+      }
+      .stage-grid-meet.mode-normal .tile-student {
+        position: absolute;
+        right: 10px;
+        bottom: 10px;
+        width: 118px;
+        height: 158px;
+        z-index: 25;
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+      }
+      .stage-grid-meet.mode-normal .tile-screen {
+        display: none;
+      }
+
+      .stage-grid-meet.mode-share .tile-screen {
+        display: flex;
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+      }
+      .stage-grid-meet.mode-share .tile-teacher {
+        position: absolute;
+        right: 10px;
+        top: 10px;
+        width: 110px;
+        height: 82px;
+        z-index: 25;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+      }
+      .stage-grid-meet.mode-share .tile-student {
+        position: absolute;
+        right: 10px;
+        bottom: 10px;
+        width: 100px;
+        height: 132px;
+        z-index: 25;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+      }
+
+      .stage-grid-meet.mode-student-focus .tile-student {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+      }
+      .stage-grid-meet.mode-student-focus .tile-teacher {
+        position: absolute;
+        right: 10px;
+        bottom: 10px;
+        width: 120px;
+        height: 92px;
+        z-index: 25;
+      }
+      .stage-grid-meet.mode-student-focus .tile-screen {
+        display: none;
+      }
+
+      .stage-grid-meet.mode-split {
+        display: grid;
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr 1fr;
+        height: 520px;
+      }
+      .stage-grid-meet.mode-split .tile-teacher,
+      .stage-grid-meet.mode-split .tile-student {
+        position: relative;
+        width: 100%;
+        height: 100%;
+      }
+      .stage-grid-meet.mode-split .tile-screen {
+        display: none;
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-900">
 
-  <!-- 카카오톡 내부 창 감지 안내 (모바일 카톡에서 링크 눌렀을 때만 표시) -->
-  <div id="inapp-warning-banner" class="hidden bg-amber-400 text-slate-950 px-4 py-3 border-b border-amber-500">
+  <!-- 카카오톡 내부 창 감지 안내 (모바일 카톡에서 링크 열었을 때만 표시) -->
+  <div id="inapp-warning-banner" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-2.5 text-amber-950">
     <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
-      <p class="text-xs sm:text-sm font-extrabold leading-snug">
-        ⚠️ 카카오톡 창에서는 카메라·마이크가 막힐 수 있습니다. 오른쪽 버튼을 눌러 <strong>크롬 / 사파리</strong>로 열어주세요!
+      <p class="text-xs sm:text-sm font-semibold">
+        카카오톡 창에서는 카메라가 제한될 수 있습니다. <strong>크롬</strong> 또는 <strong>사파리</strong>로 열어주세요.
       </p>
       <div class="flex items-center gap-2 shrink-0">
-        <button type="button" id="btn-open-external" onclick="openInExternalBrowser()" class="px-4 py-2 rounded-xl bg-slate-950 text-white text-xs font-extrabold shadow-sm cursor-pointer">🌐 크롬으로 바로 열기</button>
-        <button type="button" onclick="document.getElementById('inapp-warning-banner').classList.add('hidden')" class="px-2.5 py-2 rounded-xl bg-amber-300 text-slate-900 text-xs font-bold cursor-pointer">닫기</button>
+        <button type="button" id="btn-open-external" onclick="openInExternalBrowser()" class="px-3.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold cursor-pointer">크롬으로 바로 열기</button>
+        <button type="button" onclick="document.getElementById('inapp-warning-banner').classList.add('hidden')" class="px-2.5 py-1.5 rounded-lg bg-amber-200/70 text-amber-900 text-xs font-semibold cursor-pointer">닫기</button>
       </div>
     </div>
   </div>
 
-  <!-- 상단 네비게이션 -->
-  <header class="sticky top-0 z-40 glass-header border-b border-slate-200/80">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
-      <!-- 좌측 상단 로고·제목: 클릭 시 새로고침 (F5 대체) -->
-      <button type="button" onclick="refreshPage()" title="클릭하면 화면이 새로고침됩니다" class="group flex items-center gap-2.5 min-w-0 text-left rounded-2xl p-1 -m-1 hover:bg-indigo-50/70 active:scale-[0.98] transition cursor-pointer">
-        <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/25 shrink-0 group-hover:brightness-110 transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+  <!-- 미니멀 상단 네비게이션 -->
+  <header class="sticky top-0 z-40 glass-nav border-b border-slate-200/70">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <!-- 좌측 상단: 클릭 시 새로고침 -->
+      <button type="button" onclick="refreshPage()" title="클릭하면 화면이 새로고침됩니다" class="group flex items-center gap-2.5 min-w-0 text-left rounded-xl px-1.5 py-1 -ml-1.5 hover:bg-slate-100/80 active:scale-[0.98] transition cursor-pointer">
+        <div class="w-8 h-8 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm shrink-0 group-hover:bg-indigo-700 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5l4.72-4.72a.75.75 0 011.28.53v11.38a.75.75 0 01-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 002.25-2.25v-9a2.25 2.25 0 00-2.25-2.25h-9A2.25 2.25 0 002.25 7.5v9a2.25 2.25 0 002.25 2.25z" />
           </svg>
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
-            <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 group-hover:text-indigo-700 truncate transition">실시간 화상 과외실</h1>
-            <span class="text-[11px] text-slate-400 group-hover:text-indigo-600 transition shrink-0" aria-hidden="true">↻</span>
-            <span id="header-room-badge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-100 shrink-0">방: main</span>
+            <h1 class="text-sm sm:text-[15px] font-bold tracking-tight text-slate-900 group-hover:text-indigo-700 truncate transition">실시간 화상 과외실</h1>
+            <svg class="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-600 group-hover:rotate-180 transition duration-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+            </svg>
+            <span id="header-room-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600">방: main</span>
           </div>
-          <div class="flex items-center gap-1.5 mt-0.5">
-            <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
-            <p id="sync-status-text" class="text-[11px] text-amber-600 font-semibold truncate">서버 연결 중...</p>
+          <div class="flex items-center gap-1.5">
+            <span id="sync-status-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span>
+            <p id="sync-status-text" class="text-[11px] text-slate-500 font-medium truncate">연결 준비 중</p>
           </div>
         </div>
       </button>
 
-      <div class="flex items-center gap-2 shrink-0">
-        <span id="live-clock" class="hidden md:inline-block text-xs font-extrabold text-slate-500 tabular-nums mr-1">AM 00:00:00</span>
-        <div class="flex items-center p-1 rounded-2xl bg-slate-100 border border-slate-200/80">
-          <button type="button" id="tab-student-btn" onclick="switchRole('student')" class="px-3 sm:px-4 py-1.5 rounded-xl text-xs font-extrabold bg-white text-indigo-600 shadow-sm transition cursor-pointer">
+      <div class="flex items-center gap-3 shrink-0">
+        <span id="live-clock" class="hidden md:inline-block text-xs font-medium text-slate-400 tabular-nums">AM 00:00:00</span>
+        <div class="flex items-center p-0.5 rounded-xl bg-slate-100 border border-slate-200/70">
+          <button type="button" id="tab-student-btn" onclick="switchRole('student')" title="학생 화면으로 전환" class="px-3.5 py-1.5 rounded-[10px] text-xs font-bold bg-white text-slate-900 shadow-xs transition cursor-pointer">
             학생
           </button>
-          <button type="button" id="tab-teacher-btn" onclick="toggleTeacherAuthBar()" class="px-3 sm:px-4 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 transition flex items-center gap-1 cursor-pointer">
-            <span>🔒 선생님</span>
+          <button type="button" id="tab-teacher-btn" onclick="toggleTeacherAuthBar()" title="선생님 전용 화면 로그인" class="px-3.5 py-1.5 rounded-[10px] text-xs font-semibold text-slate-500 hover:text-slate-900 transition flex items-center gap-1 cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+            </svg>
+            <span>선생님</span>
           </button>
         </div>
       </div>
     </div>
 
     <!-- 선생님 비밀번호 인증 바 (최대 30자리) -->
-    <div id="teacher-auth-bar" class="hidden bg-indigo-50/95 border-t border-indigo-100 px-4 py-3">
+    <div id="teacher-auth-bar" class="hidden bg-slate-50 border-t border-slate-200/80 px-4 py-2.5">
       <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-end gap-2">
-        <span class="text-xs font-bold text-indigo-900">선생님 비밀번호 (최대 30자리)</span>
+        <span class="text-xs font-semibold text-slate-600">선생님 비밀번호 (최대 30자리)</span>
         <div class="relative flex items-center">
-          <input id="pin-input" type="password" maxlength="30" placeholder="비밀번호 입력" onkeydown="if(event.key==='Enter') verifyTeacherPin()" class="w-56 sm:w-72 rounded-xl border border-indigo-200 bg-white pl-3 pr-9 py-1.5 text-sm font-extrabold text-slate-900 focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-500" />
-          <button type="button" id="pin-eye-btn" onclick="togglePinVisibility()" title="보기/숨기기" class="absolute right-2.5 text-slate-400 hover:text-indigo-600 text-sm cursor-pointer">👁️</button>
+          <input id="pin-input" type="password" maxlength="30" placeholder="비밀번호 입력" onkeydown="if(event.key==='Enter') verifyTeacherPin()" class="w-56 sm:w-68 rounded-xl border border-slate-300 bg-white pl-3 pr-9 py-1.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+          <button type="button" id="pin-eye-btn" onclick="togglePinVisibility()" title="비밀번호 보기 또는 숨기기" class="absolute right-2.5 text-slate-400 hover:text-slate-700 text-xs font-semibold cursor-pointer">보기</button>
         </div>
-        <button type="button" onclick="verifyTeacherPin()" class="px-4 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold hover:bg-indigo-700 cursor-pointer">입장</button>
-        <button type="button" onclick="toggleTeacherAuthBar(false)" class="px-3 py-1.5 rounded-xl bg-white text-slate-600 border border-slate-200 text-xs font-bold cursor-pointer">닫기</button>
+        <button type="button" onclick="verifyTeacherPin()" class="px-4 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 cursor-pointer">확인</button>
+        <button type="button" onclick="toggleTeacherAuthBar(false)" class="px-3 py-1.5 rounded-xl bg-white text-slate-600 border border-slate-200 text-xs font-semibold hover:bg-slate-100 cursor-pointer">취소</button>
       </div>
     </div>
   </header>
 
   <!-- 알림 토스트 -->
-  <div id="toast-container" class="fixed top-20 right-4 z-50 space-y-2 pointer-events-none"></div>
+  <div id="toast-container" class="fixed top-16 right-4 z-50 space-y-2 pointer-events-none"></div>
 
-  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-5 space-y-5">
 
-    <!-- ==================== 초간단 원클릭 입장 카드 ==================== -->
-    <section id="entry-card" class="rounded-3xl bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-700 text-white p-5 sm:p-7 shadow-xl shadow-indigo-500/20 space-y-5">
+    <!-- ==================== 깔끔한 입장 / 수업 제어 바 ==================== -->
+    <section id="entry-card" class="clean-card rounded-2xl p-4 sm:p-5">
 
-      <!-- 학생용 초간단 입장 UI -->
-      <div id="student-entry-panel" class="space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-[11px] font-bold border border-white/20">
-              <span class="w-2 h-2 rounded-full bg-emerald-300 dot-pulse"></span>
-              <span id="stu-entry-room-label">실시간 1:1 화상 과외실</span>
-            </span>
-            <h2 class="text-xl sm:text-2xl font-extrabold mt-2">이름을 적고 아래 버튼을 누르면 바로 연결됩니다</h2>
+      <!-- 학생 입장 바 -->
+      <div id="student-entry-panel" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="space-y-0.5">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 dot-pulse"></span>
+            <h2 class="text-sm sm:text-base font-bold text-slate-900">화상 과외 수업 입장</h2>
           </div>
-          <span id="stu-teacher-waiting-pill" class="px-3 py-1.5 rounded-2xl bg-black/25 border border-white/15 text-xs font-extrabold">
-            👩‍🏫 선생님 접속 확인 중...
-          </span>
+          <p id="stu-teacher-waiting-pill" class="text-xs text-slate-500 font-medium">선생님 접속 상태를 확인하고 있습니다...</p>
         </div>
-
-        <div class="flex flex-col sm:flex-row gap-3">
-          <input id="stu-name-input" type="text" placeholder="학생 이름 입력 (예: 김민준)" onkeydown="if(event.key==='Enter') enterVideoRoom()" class="flex-1 rounded-2xl bg-white text-slate-900 px-4 py-3.5 text-base font-extrabold placeholder-slate-400 shadow-inner focus:outline-none focus:ring-4 focus:ring-white/30" />
-          <button type="button" onclick="enterVideoRoom()" class="px-7 py-3.5 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-base font-black shadow-lg shadow-emerald-900/25 transition cursor-pointer shrink-0">
-            🎥 수업 바로 입장하기
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:min-w-[340px]">
+          <input id="stu-name-input" type="text" placeholder="학생 이름을 입력하세요" onkeydown="if(event.key==='Enter') enterVideoRoom()" class="flex-1 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition" />
+          <button type="button" onclick="enterVideoRoom()" title="이름을 입력하고 화상 수업에 입장합니다" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition cursor-pointer shrink-0">
+            수업 입장하기
           </button>
         </div>
       </div>
 
-      <!-- 선생님용 직관 2단계 UI -->
-      <div id="teacher-entry-panel" class="hidden space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-[11px] font-bold border border-white/20">
-              <span class="w-2 h-2 rounded-full bg-amber-300 dot-pulse"></span>
-              <span>선생님 전용 화상 과외실</span>
-            </span>
-            <h2 class="text-xl sm:text-2xl font-extrabold mt-2">① 카톡 링크 복사 → ② 화상 수업 열기만 누르세요</h2>
+      <!-- 선생님 관리 & 시작 바 (세련된 1단 구성) -->
+      <div id="teacher-entry-panel" class="hidden flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+        <!-- 좌측: 방 코드 + 카톡 링크 1개 복사 -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center bg-slate-50 border border-slate-200 rounded-xl p-1">
+            <span class="text-[11px] font-semibold text-slate-400 pl-2 pr-1">방</span>
+            <input id="teacher-room-input" type="text" value="main" placeholder="방이름" class="w-20 sm:w-24 bg-transparent text-xs font-bold text-slate-800 px-1 py-1 focus:outline-none" />
+            <button type="button" onclick="applyTeacherRoomCode()" title="입력한 방 코드로 이동합니다" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer">이동</button>
           </div>
-          <button type="button" onclick="changeTeacherPin()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/20 cursor-pointer">🔑 비번 변경 (30자리)</button>
+          <button type="button" onclick="copySingleKakaoInvite()" title="학생에게 보낼 수업방 링크 1개를 복사합니다" class="px-3.5 py-2 rounded-xl bg-[#FEE500] hover:bg-[#f6dd00] text-[#191919] text-xs font-bold shadow-2xs transition cursor-pointer inline-flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3C6.48 3 2 6.58 2 11c0 2.83 1.84 5.31 4.62 6.72-.16.58-.58 2.1-.66 2.43-.1.4.15.4.31.29.13-.09 2.04-1.38 2.86-1.94.92.14 1.88.21 2.87.21 5.52 0 10-3.58 10-8s-4.48-8-10-8z"/></svg>
+            <span>카톡 초대 링크 복사</span>
+          </button>
+          <button type="button" onclick="createRandomRoom()" title="새 과외방을 만들고 링크를 복사합니다" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">새 방</button>
+          <button type="button" onclick="changeTeacherPin()" title="선생님 입장 비밀번호를 변경합니다 (4~30자리)" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">비번 변경</button>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch">
-          <!-- 1단계: 학생 초대 (링크 딱 1개) -->
-          <div class="md:col-span-6 rounded-2xl bg-white/12 border border-white/20 p-3.5 flex flex-col justify-between gap-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-extrabold text-amber-200">1단계 · 학생에게 초대 링크 보내기 (링크 1개)</span>
-              <button type="button" onclick="createRandomRoom()" class="text-[11px] font-bold text-white/80 hover:text-white underline cursor-pointer">새 방 만들기</button>
-            </div>
-            <div class="flex gap-1.5">
-              <input id="teacher-room-input" type="text" value="main" placeholder="방 이름" class="w-24 sm:w-28 rounded-xl bg-white/95 text-slate-900 px-2.5 py-2 text-xs font-extrabold focus:outline-none" />
-              <button type="button" onclick="applyTeacherRoomCode()" class="px-2.5 py-2 rounded-xl bg-slate-900/70 hover:bg-slate-900 text-white text-xs font-bold cursor-pointer shrink-0">방 적용</button>
-              <button type="button" onclick="copySingleKakaoInvite()" class="flex-1 px-3 py-2 rounded-xl bg-[#FEE500] hover:bg-[#f5dc00] text-[#191919] text-xs sm:text-sm font-black shadow-md cursor-pointer">
-                💬 카톡 링크 복사
-              </button>
-            </div>
-            <p id="teacher-copy-status" class="text-[11px] font-bold text-emerald-200 empty:hidden"></p>
-          </div>
-
-          <!-- 2단계: 선생님 화상 수업 시작 -->
-          <div class="md:col-span-6 rounded-2xl bg-white/12 border border-white/20 p-3.5 flex flex-col justify-between gap-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-extrabold text-emerald-200">2단계 · 선생님 화상 수업 시작</span>
-              <span id="teacher-stu-waiting-pill" class="text-[11px] font-extrabold text-white/90">🎓 학생 대기 중</span>
-            </div>
-            <div class="flex gap-2">
-              <input id="teacher-name-input" type="text" value="선생님" placeholder="선생님 이름" class="w-24 sm:w-28 rounded-xl bg-white/95 text-slate-900 px-3 py-2.5 text-xs sm:text-sm font-extrabold focus:outline-none" />
-              <button type="button" onclick="enterVideoRoom()" class="flex-1 px-4 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-sm font-black shadow-md cursor-pointer">
-                🎥 화상 수업 바로 열기
-              </button>
-            </div>
-            <p class="text-[11px] text-indigo-100/90">입장 후 화상 화면 하단의 <strong>모니터 아이콘(화면 공유)</strong>을 누르면 교재 화면이 바로 공유됩니다.</p>
-          </div>
+        <!-- 우측: 선생님 이름 + 수업 시작 -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="teacher-stu-waiting-pill" class="text-xs font-semibold text-slate-500 mr-1">학생 대기 중</span>
+          <input id="teacher-name-input" type="text" value="선생님" placeholder="선생님 이름" class="w-24 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-indigo-500" />
+          <button type="button" id="btn-teacher-enter" onclick="enterVideoRoom()" title="선생님 카메라와 마이크로 수업을 시작합니다" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer">
+            화상 수업 시작
+          </button>
         </div>
       </div>
+      <p id="teacher-copy-status" class="text-xs font-semibold text-emerald-600 mt-2 empty:hidden"></p>
     </section>
 
-    <!-- ==================== 전용 서버 기반 실시간 화상 & 화면 공유 스테이지 ==================== -->
-    <section id="video-stage-section" class="rounded-3xl bg-slate-950 text-white border border-slate-800 shadow-2xl overflow-hidden">
-      <!-- 스테이지 상단 컨트롤 바 -->
-      <div class="px-4 py-3 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap items-center gap-2">
-          <span id="stage-live-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 text-[11px] font-extrabold">
-            <span id="stage-live-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
-            <span id="stage-live-text">입장 대기</span>
+    <!-- ==================== 구글 미트 스타일 화상 스튜디오 ==================== -->
+    <section id="video-stage-section" class="studio-surface rounded-[26px] text-white overflow-hidden border border-slate-800/80">
+
+      <!-- 스튜디오 상단 미니 바 -->
+      <div class="px-4 sm:px-5 py-3 bg-[#171A21] border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="stage-live-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 text-slate-300 text-[11px] font-bold shrink-0">
+            <span id="stage-live-dot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+            <span id="stage-live-text">대기 중</span>
           </span>
-          <span id="stage-participants-text" class="text-xs font-bold text-slate-300">선생님 대기 · 학생 대기</span>
-          <span id="class-timer-display" class="text-xs font-extrabold text-amber-300 tabular-nums">00:00:00</span>
+          <span id="stage-participants-text" class="text-xs font-medium text-slate-300 truncate">선생님 대기 · 학생 대기</span>
+          <span id="class-timer-display" class="text-xs font-semibold text-slate-400 tabular-nums shrink-0">00:00:00</span>
         </div>
 
-        <div class="flex flex-wrap items-center gap-1.5">
-          <!-- 화상 서버 선택 (선생님이 바꾸면 학생도 자동 동기화) -->
-          <div id="engine-switch-group" class="flex items-center gap-1 bg-slate-800 p-1 rounded-xl border border-slate-700">
-            <button type="button" id="eng-btn-jitsi" onclick="switchVideoEngine('jitsi')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-indigo-600 text-white cursor-pointer">전용 서버 1 (구글미트형)</button>
-            <button type="button" id="eng-btn-vdo" onclick="switchVideoEngine('vdoninja')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white cursor-pointer">예비 서버 2</button>
+        <!-- 100% 한글 레이아웃 전환 버튼 -->
+        <div class="flex items-center gap-1 bg-black/30 p-1 rounded-xl border border-white/10">
+          <button type="button" id="layout-btn-meet" onclick="setLayoutMode('meet')" title="선생님 또는 공유 화면을 크게, 학생 화면을 옆에 작게 띄웁니다" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white transition cursor-pointer">미트형 보기</button>
+          <button type="button" id="layout-btn-split" onclick="setLayoutMode('split')" title="선생님과 학생 화면을 반반 나란히 봅니다" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white transition cursor-pointer">2분할</button>
+          <button type="button" id="layout-btn-student" onclick="setLayoutMode('student')" title="학생의 풀이 화면을 크게 봅니다" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white transition cursor-pointer">학생 크게</button>
+          <button type="button" onclick="toggleStageFullscreen()" title="화상 수업 창을 전체 화면으로 확대합니다" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white transition cursor-pointer">전체화면</button>
+        </div>
+      </div>
+
+      <!-- 구글 미트 메인 스테이지 + 우측 채팅 드로어 -->
+      <div class="flex flex-col lg:flex-row">
+        <div class="flex-1 p-3 sm:p-4">
+          <div id="meet-stage-grid" class="stage-grid-meet mode-normal">
+
+            <!-- 1. 선생님 화면 공유 타일 (공유 시작 시 메인 스테이지 꽉 채움) -->
+            <div id="tile-screen" class="tile-screen relative rounded-2xl overflow-hidden bg-[#1B1F27] border border-indigo-500/40 flex flex-col items-center justify-center">
+              <!-- 선생님 화면공유 시작 안내 바 (공유 중일 때 상단에만 작게 표시, 클릭 방해 없음) -->
+              <div id="teacher-screen-guide" class="hidden absolute top-0 inset-x-0 z-20 bg-indigo-600/95 backdrop-blur-sm px-4 py-2 flex items-center justify-between gap-2 text-xs font-semibold text-white">
+                <span>화면 중앙의 버튼을 눌러 공유할 교재 창(PDF·한글·판서 등)을 선택해 주세요.</span>
+                <button type="button" onclick="document.getElementById('teacher-screen-guide').classList.add('hidden')" title="안내 닫기" class="px-2 py-0.5 rounded bg-white/20 hover:bg-white/30 text-[11px] font-bold cursor-pointer shrink-0">닫기</button>
+              </div>
+
+              <iframe
+                id="iframe-screen"
+                title="선생님 공유 화면"
+                class="w-full h-full border-0 bg-black"
+                allow="display-capture; fullscreen; autoplay"
+                allowfullscreen
+              ></iframe>
+
+              <div class="absolute bottom-3 left-3 z-20 pointer-events-none flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/65 backdrop-blur-md text-[11px] font-bold text-white border border-white/10">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 dot-pulse"></span>
+                <span>선생님 화면 공유 중</span>
+              </div>
+              <button type="button" onclick="toggleTileFullscreen('tile-screen')" title="공유 화면만 전체 화면으로 크게 보기" class="absolute bottom-3 right-3 z-20 px-2.5 py-1 rounded-lg bg-black/65 hover:bg-black/85 text-white text-[11px] font-semibold border border-white/10 cursor-pointer">크게 보기</button>
+            </div>
+
+            <!-- 2. 선생님 카메라 타일 (기본: 메인 크게 / 화면공유 시: 우측 상단 작은 PIP) -->
+            <div id="tile-teacher" class="tile-teacher relative rounded-2xl overflow-hidden bg-[#1B1F27] border border-white/10 flex items-center justify-center">
+              <iframe
+                id="iframe-teacher"
+                title="선생님 화상 화면"
+                class="hidden w-full h-full border-0 bg-black"
+                allow="camera; microphone; fullscreen; autoplay; speaker-selection"
+                allowfullscreen
+              ></iframe>
+
+              <!-- 카메라 꺼짐 덮개 -->
+              <div id="teacher-cam-off-overlay" class="hidden absolute inset-0 z-10 bg-[#1B1F27] flex flex-col items-center justify-center text-center p-4">
+                <div class="w-14 h-14 rounded-full bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300 font-bold text-lg mb-2">선생님</div>
+                <p class="text-xs text-slate-400 font-medium">카메라가 꺼져 있습니다 (음성 연결됨)</p>
+              </div>
+
+              <!-- 대기 화면 -->
+              <div id="teacher-standby-overlay" class="absolute inset-0 z-10 flex flex-col items-center justify-center text-center p-5 bg-[#1B1F27]">
+                <div class="w-14 h-14 rounded-2xl bg-indigo-500/15 border border-indigo-400/25 flex items-center justify-center text-indigo-300 mb-3">
+                  <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+                  </svg>
+                </div>
+                <p id="teacher-standby-title" class="text-sm sm:text-base font-bold text-white">선생님 화면 대기 중</p>
+                <p id="teacher-standby-sub" class="text-xs text-slate-400 mt-1">수업을 시작하면 이곳에 선생님 화면이 크게 표시됩니다.</p>
+              </div>
+
+              <!-- 호버 시 영문 툴팁 방지를 위한 내 카메라용 투명 보호막 (상대방 화면은 소리 클릭 허용) -->
+              <div id="teacher-local-shield" title="선생님 화면" class="hidden absolute inset-0 z-15 pointer-events-auto bg-transparent"></div>
+
+              <div class="absolute bottom-2.5 left-2.5 z-20 pointer-events-none flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-[11px] font-semibold text-white border border-white/10">
+                <span id="teacher-tile-dot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                <span id="teacher-tile-label">선생님</span>
+              </div>
+              <button type="button" onclick="toggleTileFullscreen('tile-teacher')" title="선생님 화면 전체 화면으로 보기" class="absolute top-2.5 right-2.5 z-20 px-2 py-1 rounded-lg bg-black/55 hover:bg-black/80 text-white text-[11px] font-medium border border-white/10 opacity-80 hover:opacity-100 transition cursor-pointer">확대</button>
+            </div>
+
+            <!-- 3. 학생 카메라 타일 (구글 미트처럼 우측에 작게 떠 있는 창) -->
+            <div id="tile-student" class="tile-student relative rounded-2xl overflow-hidden bg-[#1B1F27] border border-white/15 flex items-center justify-center">
+              <iframe
+                id="iframe-student"
+                title="학생 화상 화면"
+                class="hidden w-full h-full border-0 bg-black"
+                allow="camera; microphone; fullscreen; autoplay; speaker-selection"
+                allowfullscreen
+              ></iframe>
+
+              <!-- 카메라 꺼짐 덮개 -->
+              <div id="student-cam-off-overlay" class="hidden absolute inset-0 z-10 bg-[#1B1F27] flex flex-col items-center justify-center text-center p-3">
+                <div class="w-11 h-11 rounded-full bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 font-bold text-sm mb-1.5">학생</div>
+                <p class="text-[11px] text-slate-400">카메라 꺼짐</p>
+              </div>
+
+              <!-- 대기 화면 -->
+              <div id="student-standby-overlay" class="absolute inset-0 z-10 flex flex-col items-center justify-center text-center p-3 bg-[#1B1F27]">
+                <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/25 flex items-center justify-center text-emerald-300 mb-2">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.697 50.697 0 0112 13.489a50.702 50.702 0 017.74-3.342" />
+                  </svg>
+                </div>
+                <p id="student-standby-title" class="text-xs font-bold text-slate-200">학생 화면 대기</p>
+              </div>
+
+              <!-- 학생 본인 카메라 호버 시 영문 툴팁 방지 보호막 -->
+              <div id="student-local-shield" title="학생 화면" class="hidden absolute inset-0 z-15 pointer-events-auto bg-transparent"></div>
+
+              <div class="absolute bottom-2 left-2 z-20 pointer-events-none flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-[11px] font-semibold text-white border border-white/10">
+                <span id="student-tile-dot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                <span id="student-tile-label">학생</span>
+              </div>
+              <button type="button" onclick="setLayoutMode(currentLayout === 'student' ? 'meet' : 'student')" title="학생 화면 크게 보거나 원래 크기로 돌립니다" class="absolute top-2 right-2 z-20 px-2 py-0.5 rounded-lg bg-black/55 hover:bg-black/80 text-white text-[10px] font-medium border border-white/10 cursor-pointer">크게</button>
+            </div>
+
           </div>
-          <button type="button" onclick="toggleVideoFullscreen()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold cursor-pointer">⛶ 전체화면</button>
-          <button type="button" id="btn-open-newtab" onclick="openVideoInNewTab()" class="hidden px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 text-[11px] font-bold cursor-pointer">↗ 새 창</button>
         </div>
+
+        <!-- 슬라이드 채팅 사이드바 (열기/닫기 가능) -->
+        <aside id="chat-panel" class="hidden flex-col w-full lg:w-76 bg-[#171A21] border-t lg:border-t-0 lg:border-l border-white/10">
+          <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-200">실시간 수업 채팅</span>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="clearRoomChat()" id="btn-clear-chat" title="채팅 기록 전체 삭제" class="hidden text-[11px] font-medium text-slate-400 hover:text-rose-400 cursor-pointer">비우기</button>
+              <button type="button" onclick="toggleChatPanel()" title="채팅 창 닫기" class="text-xs font-bold text-slate-400 hover:text-white cursor-pointer">닫기</button>
+            </div>
+          </div>
+          <div id="chat-messages" class="flex-1 p-3.5 space-y-2 overflow-y-auto max-h-[260px] lg:max-h-[480px] text-xs">
+            <p class="text-center text-slate-500 py-8">단어, 문제 번호, 질문을 편하게 남겨보세요.</p>
+          </div>
+          <div class="p-3 border-t border-white/10 flex gap-2">
+            <input id="chat-input" type="text" placeholder="메시지 입력..." onkeydown="if(event.key==='Enter') sendChatMessage()" class="flex-1 rounded-xl bg-white/10 border border-white/10 px-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-indigo-400" />
+            <button type="button" onclick="sendChatMessage()" title="메시지 전송" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer shrink-0">전송</button>
+          </div>
+        </aside>
       </div>
 
-      <!-- 화상 회의실 IFrame 영역 -->
-      <div id="video-frame-wrapper" class="relative w-full h-[500px] sm:h-[600px] bg-slate-950">
-        <!-- 입장 전 안내 화면 -->
-        <div id="video-standby-overlay" class="absolute inset-0 z-10 flex flex-col items-center justify-center text-center p-6 bg-gradient-to-b from-slate-900 to-slate-950">
-          <div class="w-20 h-20 rounded-3xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-4xl mb-4">🎥</div>
-          <h3 class="text-lg sm:text-xl font-extrabold text-white">전용 화상 서버 준비 완료</h3>
-          <p class="text-xs sm:text-sm text-slate-400 mt-2 max-w-md leading-relaxed">
-            공유기·휴대폰 통신사 방화벽에 막히지 않는 전용 화상 서버가 적용되어 있습니다.<br />
-            위의 <strong class="text-emerald-300">수업 바로 입장하기</strong> 버튼을 누르면 선생님·학생 화면과 화면 공유가 바로 연결됩니다.
-          </p>
-          <button type="button" onclick="enterVideoRoom()" class="mt-5 px-6 py-3 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-sm font-black shadow-lg cursor-pointer">
-            ▶ 지금 바로 화상방 입장하기
-          </button>
-        </div>
+      <!-- 구글 미트 스타일 하단 컨트롤 독 (100% 한글 + 한글 말풍선) -->
+      <div class="px-3 sm:px-5 py-3.5 bg-[#171A21] border-t border-white/10 flex flex-wrap items-center justify-center gap-2">
+        <!-- 마이크 -->
+        <button type="button" id="ctrl-mic-btn" onclick="toggleMic()" title="내 마이크를 켜거나 끕니다" class="meet-dock-btn inline-flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-white text-xs font-semibold cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+          </svg>
+          <span id="ctrl-mic-label">마이크 켜짐</span>
+        </button>
 
-        <!-- 실제 화상 통화 IFrame -->
-        <iframe
-          id="video-room-iframe"
-          class="hidden w-full h-full border-0 bg-black"
-          allow="camera; microphone; fullscreen; display-capture; autoplay; clipboard-read; clipboard-write; speaker-selection"
-          allowfullscreen
-        ></iframe>
+        <!-- 카메라 -->
+        <button type="button" id="ctrl-cam-btn" onclick="toggleCamera()" title="내 카메라를 켜거나 끕니다" class="meet-dock-btn inline-flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-white text-xs font-semibold cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5l4.72-4.72a.75.75 0 011.28.53v11.38a.75.75 0 01-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 002.25-2.25v-9a2.25 2.25 0 00-2.25-2.25h-9A2.25 2.25 0 002.25 7.5v9a2.25 2.25 0 002.25 2.25z" />
+          </svg>
+          <span id="ctrl-cam-label">카메라 켜짐</span>
+        </button>
+
+        <!-- 화면 공유 (선생님 수업 핵심 기능) -->
+        <button type="button" id="ctrl-share-btn" onclick="toggleScreenShare()" title="교재나 PC 화면을 학생에게 크게 공유합니다" class="meet-dock-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-sm cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m6-12V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V5.25m18 0A2.25 2.25 0 0018.75 3H5.25A2.25 2.25 0 003 5.25m18 0V12a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 12V5.25" />
+          </svg>
+          <span id="ctrl-share-label">화면 공유</span>
+        </button>
+
+        <!-- 소리 켜기 (모바일 음소거 해제용) -->
+        <button type="button" onclick="unmuteRemoteAudio()" title="상대방 목소리가 안 들릴 때 눌러 소리를 켭니다" class="meet-dock-btn inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-semibold cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
+          </svg>
+          <span>소리 켜기</span>
+        </button>
+
+        <!-- 공유 판서 -->
+        <button type="button" onclick="toggleWhiteboard()" title="선생님과 학생이 함께 쓰는 화이트보드를 엽니다" class="meet-dock-btn inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-semibold cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
+          </svg>
+          <span>판서</span>
+        </button>
+
+        <!-- 채팅 -->
+        <button type="button" onclick="toggleChatPanel()" title="실시간 채팅 창을 열거나 닫습니다" class="meet-dock-btn inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-semibold cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a5.969 5.969 0 01-.474-.065 4.48 4.48 0 00.978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z" />
+          </svg>
+          <span>채팅</span>
+        </button>
+
+        <!-- 손들기 -->
+        <button type="button" onclick="sendReaction('질문 있어요!')" title="선생님께 질문 알림을 보냅니다" class="meet-dock-btn inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-400/25 text-xs font-semibold cursor-pointer">
+          <span>손들기</span>
+        </button>
+
+        <!-- 화상 재연결 -->
+        <button type="button" onclick="reconnectStreams()" title="화면이 멈추거나 안 보일 때 화상 연결을 새로고침합니다" class="meet-dock-btn inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-emerald-300 text-xs font-semibold cursor-pointer">
+          <span>다시 연결</span>
+        </button>
+
+        <!-- 수업 종료 -->
+        <button type="button" id="ctrl-leave-btn" onclick="leaveVideoRoom()" title="화상 수업을 종료하고 나갑니다" class="hidden meet-dock-btn inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-sm cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 3.75L18 6m0 0l2.25 2.25M18 6l2.25-2.25M18 6l-2.25 2.25m1.5 13.5c-8.284 0-15-6.716-15-15V4.5A2.25 2.25 0 014.5 2.25h1.372c.516 0 .966.351 1.091.852l1.106 4.423c.11.44-.054.902-.417 1.173l-1.293.97a1.062 1.062 0 00-.38 1.21 12.035 12.035 0 007.143 7.143c.441.162.928-.004 1.21-.38l.97-1.293a1.125 1.125 0 011.173-.417l4.423 1.106c.5.125.852.575.852 1.091V19.5a2.25 2.25 0 01-2.25 2.25h-2.25z" />
+          </svg>
+          <span>수업 종료</span>
+        </button>
       </div>
 
-      <!-- 스테이지 하단 보조 도구 바 (공유 판서 · 채팅 · 손들기 · 다시 연결 · 수업 종료) -->
-      <div class="px-3 sm:px-4 py-3 bg-slate-900 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="toggleWhiteboard()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold cursor-pointer">✏️ 실시간 공유 판서</button>
-          <button type="button" onclick="toggleChatPanel()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold cursor-pointer">💬 메모 채팅</button>
-          <button type="button" onclick="sendReaction('🙋 질문 있어요!')" class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/30 text-xs font-bold cursor-pointer">🙋 손들기</button>
-        </div>
-        <div class="flex items-center gap-2">
-          <button type="button" id="btn-reload-video" onclick="reloadVideoIframe()" class="hidden px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-bold cursor-pointer">🔄 화상방 다시 열기</button>
-          <button type="button" id="btn-leave-room" onclick="leaveVideoRoom()" class="hidden px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm cursor-pointer">📞 수업 종료</button>
-        </div>
-      </div>
-
-      <!-- 실시간 공유 판서 (화이트보드) 펼침 영역 -->
-      <div id="whiteboard-panel" class="hidden border-t border-slate-800 bg-white text-slate-900">
-        <div class="px-4 py-2.5 bg-slate-100 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-          <span class="text-xs sm:text-sm font-extrabold text-indigo-900">✏️ 실시간 공유 판서 (선생님·학생 동시 필기)</span>
+      <!-- 실시간 공유 판서 (깔끔한 슬라이드 드로어) -->
+      <div id="whiteboard-panel" class="hidden border-t border-white/10 bg-white text-slate-900">
+        <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs sm:text-sm font-bold text-slate-800">실시간 공유 판서</span>
           <div class="flex flex-wrap items-center gap-1.5">
-            <button type="button" onclick="setPenColor('#0F172A')" class="w-6 h-6 rounded-full bg-slate-900 border-2 border-white ring-2 ring-slate-300 cursor-pointer" title="검정"></button>
-            <button type="button" onclick="setPenColor('#EF4444')" class="w-6 h-6 rounded-full bg-red-500 border-2 border-white ring-1 ring-slate-300 cursor-pointer" title="빨강"></button>
-            <button type="button" onclick="setPenColor('#2563EB')" class="w-6 h-6 rounded-full bg-blue-600 border-2 border-white ring-1 ring-slate-300 cursor-pointer" title="파랑"></button>
-            <button type="button" onclick="setPenColor('#16A34A')" class="w-6 h-6 rounded-full bg-green-600 border-2 border-white ring-1 ring-slate-300 cursor-pointer" title="초록"></button>
-            <button type="button" onclick="setPenColor('#FFFFFF', 18)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-700 cursor-pointer">지우개</button>
-            <button type="button" onclick="clearWhiteboard(true)" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 text-xs font-extrabold cursor-pointer">전체 지우기</button>
-            <button type="button" onclick="toggleWhiteboard()" class="px-2.5 py-1 rounded-lg bg-slate-800 text-white text-xs font-bold cursor-pointer">닫기 ✕</button>
+            <button type="button" onclick="setPenColor('#0F172A')" title="검정 펜" class="w-6 h-6 rounded-full bg-slate-900 border-2 border-white ring-2 ring-slate-300 cursor-pointer"></button>
+            <button type="button" onclick="setPenColor('#EF4444')" title="빨강 펜" class="w-6 h-6 rounded-full bg-red-500 border-2 border-white ring-1 ring-slate-300 cursor-pointer"></button>
+            <button type="button" onclick="setPenColor('#2563EB')" title="파랑 펜" class="w-6 h-6 rounded-full bg-blue-600 border-2 border-white ring-1 ring-slate-300 cursor-pointer"></button>
+            <button type="button" onclick="setPenColor('#16A34A')" title="초록 펜" class="w-6 h-6 rounded-full bg-green-600 border-2 border-white ring-1 ring-slate-300 cursor-pointer"></button>
+            <button type="button" onclick="setPenColor('#FFFFFF', 18)" title="지우개" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer">지우개</button>
+            <button type="button" onclick="clearWhiteboard(true)" title="판서 전체 지우기" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold hover:bg-rose-100 cursor-pointer">전체 지우기</button>
+            <button type="button" onclick="toggleWhiteboard()" title="판서 닫기" class="px-2.5 py-1 rounded-lg bg-slate-800 text-white text-xs font-semibold cursor-pointer">닫기</button>
           </div>
         </div>
         <div class="relative w-full h-[300px] sm:h-[380px] bg-white">
           <canvas id="whiteboard-canvas" class="w-full h-full block cursor-crosshair"></canvas>
         </div>
       </div>
-
-      <!-- 실시간 메모 채팅 펼침 영역 -->
-      <div id="chat-panel" class="hidden border-t border-slate-800 bg-slate-900 p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-extrabold text-slate-200">💬 실시간 수업 메모 채팅</span>
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="clearRoomChat()" id="btn-clear-chat" class="hidden text-[11px] font-bold text-slate-400 hover:text-rose-400 cursor-pointer">비우기</button>
-            <button type="button" onclick="toggleChatPanel()" class="text-xs font-bold text-slate-400 hover:text-white cursor-pointer">닫기 ✕</button>
-          </div>
-        </div>
-        <div id="chat-messages" class="space-y-2 max-h-56 overflow-y-auto text-xs pr-1">
-          <p class="text-center text-slate-500 py-5">수업 중 단어, 링크, 질문을 남길 수 있습니다.</p>
-        </div>
-        <div class="flex gap-2">
-          <input id="chat-input" type="text" placeholder="메시지 입력 후 Enter..." onkeydown="if(event.key==='Enter') sendChatMessage()" class="flex-1 rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500" />
-          <button type="button" onclick="sendChatMessage()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold cursor-pointer shrink-0">전송</button>
-        </div>
-      </div>
     </section>
 
-    <!-- ==================== 수업 자료실 & 풀이 제출 ==================== -->
+    <!-- ==================== 하단 수업 도구 (깔끔한 화이트 카드 2열) ==================== -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-      <!-- 오늘의 수업 자료실 -->
-      <section class="rounded-3xl bg-gradient-to-br from-emerald-50/95 via-white to-teal-50/90 border-2 border-emerald-200/90 border-t-4 border-t-emerald-600 shadow-md p-5 space-y-3.5">
-        <div class="flex items-start justify-between gap-2">
-          <div>
-            <h3 class="text-base font-extrabold text-emerald-950">📚 오늘의 수업 자료 (교재 · PDF)</h3>
-            <p class="text-xs text-emerald-900/70 mt-0.5">선생님이 올린 교재를 바로 보거나 저장할 수 있습니다.</p>
+      <!-- 오늘의 수업 자료 -->
+      <section class="clean-card rounded-2xl p-5 space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-slate-900">오늘의 수업 자료</h3>
+              <p class="text-xs text-slate-500">교재 PDF 및 수업 파일 공유</p>
+            </div>
           </div>
-          <label id="teacher-material-upload-btn" class="hidden shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm cursor-pointer">
-            + 자료 올리기
+          <label id="teacher-material-upload-btn" title="수업 교재를 올립니다" class="hidden shrink-0 px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
+            자료 올리기
             <input type="file" accept="application/pdf,image/*,.hwp,.doc,.docx" class="hidden" onchange="uploadClassMaterial(event)" />
           </label>
         </div>
@@ -298,53 +584,61 @@
       </section>
 
       <!-- 학생 풀이 사진 제출 -->
-      <section class="rounded-3xl bg-gradient-to-br from-rose-50/95 via-white to-amber-50/90 border-2 border-rose-200/90 border-t-4 border-t-rose-500 shadow-md p-5 space-y-3.5">
-        <div>
-          <h3 class="text-base font-extrabold text-rose-950">📸 풀이 사진 · 과제 제출</h3>
-          <p class="text-xs text-rose-900/70 mt-0.5">노트에 푼 문제나 PDF를 올리면 선생님이 크게 보고 첨삭할 수 있습니다.</p>
+      <section class="clean-card rounded-2xl p-5 space-y-3.5">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">풀이 사진 · 과제 제출</h3>
+            <p class="text-xs text-slate-500">노트 사진이나 필기 PDF를 바로 올려 첨삭받기</p>
+          </div>
         </div>
         <div class="flex flex-col sm:flex-row gap-2">
-          <input id="sub-note" type="text" placeholder="메모 (예: 영어 3번 질문)" class="flex-1 rounded-xl border border-rose-200 bg-white px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:border-rose-500" />
-          <label class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-extrabold text-center cursor-pointer shrink-0">
-            📷 사진/PDF 올리기
+          <input id="sub-note" type="text" placeholder="메모 (예: 3번 문제 풀이 질문)" class="flex-1 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:border-indigo-500" />
+          <label title="사진 또는 PDF 파일 선택" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold text-center cursor-pointer shrink-0">
+            사진 · PDF 올리기
             <input type="file" accept="image/*,application/pdf" class="hidden" onchange="handleSubmissionUpload(event)" />
           </label>
         </div>
-        <div id="submissions-list" class="space-y-2 max-h-64 overflow-y-auto pr-0.5"></div>
+        <div id="submissions-list" class="space-y-2 max-h-60 overflow-y-auto pr-0.5"></div>
       </section>
     </div>
 
     <!-- 자료 / 풀이 크게 보기 -->
-    <section id="viewer-box" class="hidden card-surface rounded-3xl p-5 border-2 border-indigo-400 space-y-3">
+    <section id="viewer-box" class="hidden clean-card rounded-2xl p-5 border-2 border-indigo-200 space-y-3">
       <div class="flex items-center justify-between gap-2">
-        <h3 id="viewer-title" class="text-base font-extrabold text-slate-900 truncate">자료 미리보기</h3>
-        <button type="button" onclick="document.getElementById('viewer-box').classList.add('hidden')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer">닫기 ✕</button>
+        <h3 id="viewer-title" class="text-sm sm:text-base font-bold text-slate-900 truncate">자료 미리보기</h3>
+        <button type="button" onclick="document.getElementById('viewer-box').classList.add('hidden')" title="미리보기 닫기" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">닫기</button>
       </div>
-      <div id="viewer-content" class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 flex items-center justify-center min-h-[280px]"></div>
+      <div id="viewer-content" class="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 flex items-center justify-center min-h-[280px]"></div>
     </section>
 
     <!-- 선생님 전용: 화상 수업 기록부 -->
-    <section id="teacher-logs-section" class="hidden card-surface rounded-3xl p-5 space-y-4">
+    <section id="teacher-logs-section" class="hidden clean-card rounded-2xl p-5 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 class="text-base font-extrabold text-slate-900">📋 화상 과외 수업 기록부 (선생님 전용)</h3>
-          <p class="text-xs text-slate-500 mt-0.5">학생의 수업 시작·종료 시간이 자동으로 기록됩니다.</p>
+          <h3 class="text-sm sm:text-base font-bold text-slate-900">화상 과외 수업 기록부</h3>
+          <p class="text-xs text-slate-500 mt-0.5">학생의 입·퇴실 시간과 수업 진행 시간이 자동으로 기록됩니다.</p>
         </div>
         <div class="flex items-center gap-2">
-          <button type="button" onclick="exportLogsCsv()" class="px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-xs font-extrabold text-emerald-700 border border-emerald-200 cursor-pointer">📥 엑셀(CSV) 저장</button>
-          <button type="button" onclick="clearLogs()" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-xs font-bold text-slate-500 hover:text-rose-600 cursor-pointer">기록 초기화</button>
+          <button type="button" onclick="exportLogsCsv()" title="엑셀 파일로 저장합니다" class="px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-xs font-bold text-emerald-700 cursor-pointer">엑셀 저장</button>
+          <button type="button" onclick="clearLogs()" title="수업 기록을 모두 지웁니다" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-xs font-semibold text-slate-500 hover:text-rose-600 cursor-pointer">기록 비우기</button>
         </div>
       </div>
-      <div class="overflow-x-auto rounded-2xl border border-slate-200/80">
+      <div class="overflow-x-auto rounded-xl border border-slate-200/80">
         <table class="w-full text-left border-collapse text-xs sm:text-sm">
           <thead>
-            <tr class="bg-slate-50 text-slate-600 border-b border-slate-200/80">
-              <th class="py-2.5 px-3.5 font-extrabold">학생 이름</th>
-              <th class="py-2.5 px-3.5 font-extrabold">방 코드</th>
-              <th class="py-2.5 px-3.5 font-extrabold">날짜</th>
-              <th class="py-2.5 px-3.5 font-extrabold">시작 ~ 종료</th>
-              <th class="py-2.5 px-3.5 font-extrabold">수업 시간</th>
-              <th class="py-2.5 px-3.5 font-extrabold">상태</th>
+            <tr class="bg-slate-50 text-slate-500 border-b border-slate-200/80">
+              <th class="py-2.5 px-3.5 font-semibold">학생 이름</th>
+              <th class="py-2.5 px-3.5 font-semibold">방 코드</th>
+              <th class="py-2.5 px-3.5 font-semibold">날짜</th>
+              <th class="py-2.5 px-3.5 font-semibold">시작 ~ 종료</th>
+              <th class="py-2.5 px-3.5 font-semibold">수업 시간</th>
+              <th class="py-2.5 px-3.5 font-semibold">상태</th>
             </tr>
           </thead>
           <tbody id="logs-tbody" class="divide-y divide-slate-100 bg-white"></tbody>
@@ -353,8 +647,8 @@
     </section>
   </main>
 
-  <footer class="py-5 text-center text-[11px] font-medium text-slate-400">
-    실시간 화상 과외 스튜디오 · LIVE TUTORING
+  <footer class="py-5 text-center text-[11px] text-slate-400">
+    실시간 화상 과외실 · LIVE STUDIO
   </footer>
 
   <script>
@@ -378,17 +672,32 @@
     var isFirebaseReady = false;
     var currentRole = 'student';
     var currentRoomId = 'main';
-    var currentEngine = 'jitsi'; // 'jitsi' (meet.ffmuc.net SFU) | 'vdoninja'
+    var currentLayout = 'meet'; // 'meet' | 'split' | 'student'
     var isInCall = false;
-    var activeIframeUrl = '';
+    var isMicOn = true;
+    var isCamOn = true;
+    var isLocalSharing = false;
+
+    var myStreamId = '';
+    var myScreenStreamId = '';
+    var loadedTeacherUrl = '';
+    var loadedStudentUrl = '';
+    var loadedScreenUrl = '';
 
     var globalConfig = { pin: '1234' };
-    var roomState = { participants: {}, materials: [], submissions: [], chat: {}, engine: 'jitsi' };
+    var roomState = {
+      participants: {},
+      screenShare: { active: false, streamId: '' },
+      materials: [],
+      submissions: [],
+      chat: {}
+    };
     var allLogs = {};
 
     var roomListenersCleanup = [];
     var currentLogId = null;
     var participantDisconnectRef = null;
+    var screenDisconnectRef = null;
     var logDisconnectRef = null;
 
     /* 타이머 */
@@ -412,7 +721,7 @@
       if (/KAKAOTALK/i.test(ua)) {
         document.getElementById('inapp-warning-banner').classList.remove('hidden');
         if (/iPhone|iPad|iPod/i.test(ua)) {
-          document.getElementById('btn-open-external').textContent = '🧭 사파리로 여는 법';
+          document.getElementById('btn-open-external').textContent = '사파리로 여는 법';
         }
       }
     }
@@ -424,7 +733,7 @@
         var noProto = url.replace(/^https?:\/\//i, '');
         window.location.href = 'intent://' + noProto + '#Intent;scheme=https;package=com.android.chrome;end';
       } else {
-        alert('화면 오른쪽 아래(또는 위) 메뉴(⋮ 또는 공유 버튼)를 눌러 [Safari로 열기]를 선택해 주세요.');
+        alert('화면 아래 또는 오른쪽 위 메뉴(⋮ 또는 공유 버튼)를 눌러 [Safari로 열기]를 선택해 주세요.');
       }
     }
 
@@ -438,16 +747,20 @@
       return cleaned || 'main';
     }
 
-    function buildSafeEngineRoomId(roomId) {
+    function buildSafePrefix(roomId) {
       var raw = String(roomId || 'main').trim();
-      if (/^[a-zA-Z0-9_-]+$/.test(raw)) {
-        return 'jystudy2026live_' + raw.toLowerCase();
+      if (/^[a-zA-Z0-9]+$/.test(raw)) {
+        return 'jys26' + raw.toLowerCase();
       }
       var hex = '';
       for (var i = 0; i < raw.length; i++) {
         hex += raw.charCodeAt(i).toString(16);
       }
-      return 'jystudy2026live_u' + hex;
+      return 'jys26u' + hex.slice(0, 12);
+    }
+
+    function makeStreamId(tag) {
+      return buildSafePrefix(currentRoomId) + tag + Math.random().toString(36).slice(2, 8);
     }
 
     function getMyName() {
@@ -489,10 +802,10 @@
       var colorCls = tone === 'amber'
         ? 'bg-amber-400 text-slate-950 border-amber-300'
         : (tone === 'rose' ? 'bg-rose-600 text-white border-rose-500' : 'bg-slate-900 text-white border-slate-700');
-      el.className = 'px-4 py-2.5 rounded-2xl border shadow-xl text-xs sm:text-sm font-extrabold ' + colorCls;
+      el.className = 'px-4 py-2.5 rounded-2xl border shadow-xl text-xs sm:text-sm font-bold ' + colorCls;
       el.textContent = msg;
       box.appendChild(el);
-      setTimeout(function() { el.remove(); }, 3800);
+      setTimeout(function() { el.remove(); }, 3600);
     }
 
     function saveLocalConfig() {
@@ -523,86 +836,58 @@
       if (timerEl) timerEl.textContent = formatDuration(getElapsedMs());
     }, 500);
 
-    /* ---------- 전용 화상 엔진 URL 생성 (100% 서버 중계 지원) ---------- */
-    function buildVideoRoomUrl(engine) {
-      var safeRoom = buildSafeEngineRoomId(currentRoomId);
-      var myName = getMyName() || (currentRole === 'teacher' ? '선생님' : '학생');
+    /* ---------- 클린 화상 엔진 URL 생성 (영문 UI·툴팁 0%, 100% 중계 연결) ---------- */
+    function buildPushCamUrl(streamId) {
+      return 'https://vdo.ninja/?push=' + encodeURIComponent(streamId) +
+        '&webcam&autostart&cleanoutput&noheader&mirror&quality=1';
+    }
 
-      if (engine === 'vdoninja') {
-        /* VDO.Ninja: 글로벌 릴레이 서버 내장, 초저지연 양방향 + 화면공유 */
-        return 'https://vdo.ninja/?room=' + encodeURIComponent(safeRoom) +
-          '&label=' + encodeURIComponent(myName) +
-          '&lang=ko&webcam';
+    function buildViewUrl(streamId, isScreen) {
+      return 'https://vdo.ninja/?view=' + encodeURIComponent(streamId) +
+        '&cleanoutput&noheader&transparent&autoplay' + (isScreen ? '' : '&cover');
+    }
+
+    function buildPushScreenUrl(streamId) {
+      return 'https://vdo.ninja/?push=' + encodeURIComponent(streamId) +
+        '&screenshare&cleanoutput&noheader&noaudio&quality=2&fps=15';
+    }
+
+    /* ---------- 구글 미트 레이아웃 제어 (DOM 이동 없이 CSS만 전환) ---------- */
+    function setLayoutMode(mode) {
+      currentLayout = mode;
+      applyStageLayoutClass();
+    }
+
+    function applyStageLayoutClass() {
+      var grid = document.getElementById('meet-stage-grid');
+      if (!grid) return;
+
+      var shareActive = Boolean(isLocalSharing || (roomState.screenShare && roomState.screenShare.active && roomState.screenShare.streamId));
+      var effectiveClass = 'mode-normal';
+
+      if (shareActive && currentLayout === 'meet') {
+        effectiveClass = 'mode-share';
+      } else if (currentLayout === 'split') {
+        effectiveClass = 'mode-split';
+      } else if (currentLayout === 'student') {
+        effectiveClass = 'mode-student-focus';
+      } else {
+        effectiveClass = 'mode-normal';
       }
 
-      /* 기본 엔진: Jitsi SFU 전용 서버 (meet.ffmuc.net - 로그인 불필요, 구글미트 동일 UI, 한국어, 화면공유 내장) */
-      var jsonName = encodeURIComponent(JSON.stringify(myName));
-      return 'https://meet.ffmuc.net/' + encodeURIComponent(safeRoom) +
-        '#config.prejoinPageEnabled=false' +
-        '&config.prejoinConfig.enabled=false' +
-        '&config.disableDeepLinking=true' +
-        '&config.startWithAudioMuted=false' +
-        '&config.startWithVideoMuted=false' +
-        '&config.defaultLanguage=%22ko%22' +
-        '&interfaceConfig.MOBILE_APP_PROMO=false' +
-        '&interfaceConfig.SHOW_JITSI_WATERMARK=false' +
-        '&userInfo.displayName=' + jsonName;
+      grid.className = 'stage-grid-meet ' + effectiveClass;
+
+      ['meet', 'split', 'student'].forEach(function(key) {
+        var btn = document.getElementById('layout-btn-' + key);
+        if (!btn) return;
+        btn.className = (key === currentLayout)
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white transition cursor-pointer'
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white transition cursor-pointer';
+      });
     }
 
-    function updateEngineButtonsUi() {
-      var jBtn = document.getElementById('eng-btn-jitsi');
-      var vBtn = document.getElementById('eng-btn-vdo');
-      if (!jBtn || !vBtn) return;
-      jBtn.className = currentEngine === 'jitsi'
-        ? 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-indigo-600 text-white cursor-pointer'
-        : 'px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white cursor-pointer';
-      vBtn.className = currentEngine === 'vdoninja'
-        ? 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-indigo-600 text-white cursor-pointer'
-        : 'px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white cursor-pointer';
-    }
-
-    function switchVideoEngine(engine) {
-      if (engine !== 'jitsi' && engine !== 'vdoninja') return;
-      currentEngine = engine;
-      updateEngineButtonsUi();
-      if (isFirebaseReady && db && currentRole === 'teacher') {
-        roomRef('engine').set(engine).catch(function() {});
-      }
-      if (isInCall) {
-        loadVideoIframe();
-        showToast(engine === 'jitsi' ? '전용 서버 1 (구글미트형)로 전환했습니다.' : '예비 서버 2로 전환했습니다.');
-      }
-    }
-
-    function loadVideoIframe() {
-      var iframe = document.getElementById('video-room-iframe');
-      var standby = document.getElementById('video-standby-overlay');
-      activeIframeUrl = buildVideoRoomUrl(currentEngine);
-      iframe.src = activeIframeUrl;
-      iframe.classList.remove('hidden');
-      standby.classList.add('hidden');
-      document.getElementById('btn-reload-video').classList.remove('hidden');
-      document.getElementById('btn-leave-room').classList.remove('hidden');
-      document.getElementById('btn-open-newtab').classList.remove('hidden');
-    }
-
-    function reloadVideoIframe() {
-      if (!isInCall) return;
-      var iframe = document.getElementById('video-room-iframe');
-      iframe.src = 'about:blank';
-      setTimeout(function() {
-        loadVideoIframe();
-        showToast('🔄 화상방을 새로 불러왔습니다.');
-      }, 200);
-    }
-
-    function openVideoInNewTab() {
-      var url = activeIframeUrl || buildVideoRoomUrl(currentEngine);
-      window.open(url, '_blank', 'noopener,noreferrer');
-    }
-
-    function toggleVideoFullscreen() {
-      var el = document.getElementById('video-frame-wrapper');
+    function toggleStageFullscreen() {
+      var el = document.getElementById('video-stage-section');
       if (!document.fullscreenElement) {
         if (el.requestFullscreen) el.requestFullscreen();
       } else {
@@ -610,14 +895,131 @@
       }
     }
 
-    /* ---------- 화상방 입장 / 퇴장 ---------- */
-    function restoreMyPresence() {
+    function toggleTileFullscreen(tileId) {
+      var el = document.getElementById(tileId);
+      if (!document.fullscreenElement) {
+        if (el.requestFullscreen) el.requestFullscreen();
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen();
+      }
+    }
+
+    /* ---------- 스트림 동기화 (선생님/학생/화면공유 각각의 IFrame을 깔끔하게 관리) ---------- */
+    function setIframeSrc(iframeId, url, cacheKey) {
+      var el = document.getElementById(iframeId);
+      if (!el) return;
+      if (cacheKey === 'teacher' && loadedTeacherUrl === url) return;
+      if (cacheKey === 'student' && loadedStudentUrl === url) return;
+      if (cacheKey === 'screen' && loadedScreenUrl === url) return;
+
+      if (cacheKey === 'teacher') loadedTeacherUrl = url;
+      if (cacheKey === 'student') loadedStudentUrl = url;
+      if (cacheKey === 'screen') loadedScreenUrl = url;
+
+      if (!url) {
+        el.src = 'about:blank';
+        el.classList.add('hidden');
+      } else {
+        el.src = url;
+        el.classList.remove('hidden');
+      }
+    }
+
+    function syncAllVideoTiles() {
+      var teacher = roomState.participants.teacher;
+      var student = roomState.participants.student;
+      var share = roomState.screenShare || { active: false, streamId: '' };
+
+      var tOnline = Boolean(teacher && teacher.online && teacher.streamId);
+      var sOnline = Boolean(student && student.online && student.streamId);
+
+      /* 1. 선생님 카메라 타일 */
+      var tStandby = document.getElementById('teacher-standby-overlay');
+      var tCamOff = document.getElementById('teacher-cam-off-overlay');
+      var tShield = document.getElementById('teacher-local-shield');
+      var tLabel = document.getElementById('teacher-tile-label');
+      var tDot = document.getElementById('teacher-tile-dot');
+
+      if (currentRole === 'teacher' && isInCall && myStreamId) {
+        setIframeSrc('iframe-teacher', buildPushCamUrl(myStreamId), 'teacher');
+        tStandby.classList.add('hidden');
+        tCamOff.classList.toggle('hidden', isCamOn);
+        tShield.classList.remove('hidden');
+        tLabel.textContent = getMyName() + ' (나)';
+        tDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 dot-pulse';
+      } else if (tOnline && isInCall) {
+        setIframeSrc('iframe-teacher', buildViewUrl(teacher.streamId, false), 'teacher');
+        tStandby.classList.add('hidden');
+        tCamOff.classList.toggle('hidden', teacher.camOn !== false);
+        tShield.classList.add('hidden');
+        tLabel.textContent = (teacher.name || '선생님') + ' (선생님)';
+        tDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 dot-pulse';
+      } else {
+        setIframeSrc('iframe-teacher', '', 'teacher');
+        tStandby.classList.remove('hidden');
+        tCamOff.classList.add('hidden');
+        tShield.classList.add('hidden');
+        tLabel.textContent = tOnline ? (teacher.name + ' 접속 중') : '선생님 대기';
+        tDot.className = 'w-1.5 h-1.5 rounded-full ' + (tOnline ? 'bg-emerald-400' : 'bg-slate-400');
+      }
+
+      /* 2. 학생 카메라 타일 */
+      var sStandby = document.getElementById('student-standby-overlay');
+      var sCamOff = document.getElementById('student-cam-off-overlay');
+      var sShield = document.getElementById('student-local-shield');
+      var sLabel = document.getElementById('student-tile-label');
+      var sDot = document.getElementById('student-tile-dot');
+
+      if (currentRole === 'student' && isInCall && myStreamId) {
+        setIframeSrc('iframe-student', buildPushCamUrl(myStreamId), 'student');
+        sStandby.classList.add('hidden');
+        sCamOff.classList.toggle('hidden', isCamOn);
+        sShield.classList.remove('hidden');
+        sLabel.textContent = getMyName() + ' (나)';
+        sDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 dot-pulse';
+      } else if (sOnline && isInCall) {
+        setIframeSrc('iframe-student', buildViewUrl(student.streamId, false), 'student');
+        sStandby.classList.add('hidden');
+        sCamOff.classList.toggle('hidden', student.camOn !== false);
+        sShield.classList.add('hidden');
+        sLabel.textContent = student.name || '학생';
+        sDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 dot-pulse';
+      } else {
+        setIframeSrc('iframe-student', '', 'student');
+        sStandby.classList.remove('hidden');
+        sCamOff.classList.add('hidden');
+        sShield.classList.add('hidden');
+        sLabel.textContent = sOnline ? (student.name + ' 접속 중') : '학생 대기';
+        sDot.className = 'w-1.5 h-1.5 rounded-full ' + (sOnline ? 'bg-emerald-400' : 'bg-slate-400');
+      }
+
+      /* 3. 화면 공유 타일 */
+      var guideEl = document.getElementById('teacher-screen-guide');
+      if (isLocalSharing && myScreenStreamId) {
+        setIframeSrc('iframe-screen', buildPushScreenUrl(myScreenStreamId), 'screen');
+        guideEl.classList.remove('hidden');
+      } else if (isInCall && share && share.active && share.streamId) {
+        setIframeSrc('iframe-screen', buildViewUrl(share.streamId, true), 'screen');
+        guideEl.classList.add('hidden');
+      } else {
+        setIframeSrc('iframe-screen', '', 'screen');
+        guideEl.classList.add('hidden');
+      }
+
+      applyStageLayoutClass();
+    }
+
+    /* ---------- 수업 입장 / 퇴장 / 컨트롤 ---------- */
+    function publishMyPresence() {
       if (!isFirebaseReady || !db || !isInCall) return;
       var myPartRef = roomRef('participants/' + currentRole);
       myPartRef.set({
         name: getMyName() || (currentRole === 'teacher' ? '선생님' : '학생'),
         role: currentRole,
         online: true,
+        streamId: myStreamId,
+        camOn: isCamOn,
+        micOn: isMicOn,
         ts: Date.now()
       }).catch(function() {});
       participantDisconnectRef = myPartRef.onDisconnect();
@@ -627,7 +1029,7 @@
     async function enterVideoRoom() {
       var myName = getMyName();
       if (!myName) {
-        alert('먼저 이름을 입력해 주세요!');
+        alert('먼저 이름을 입력해 주세요.');
         document.getElementById(currentRole === 'teacher' ? 'teacher-name-input' : 'stu-name-input').focus();
         return;
       }
@@ -636,25 +1038,29 @@
       }
 
       isInCall = true;
-      loadVideoIframe();
+      isMicOn = true;
+      isCamOn = true;
+      myStreamId = makeStreamId(currentRole === 'teacher' ? 't' : 's');
+      loadedTeacherUrl = '';
+      loadedStudentUrl = '';
+
       startClassTimer();
+      updateDockButtonsUi();
 
       var livePill = document.getElementById('stage-live-pill');
       var liveDot = document.getElementById('stage-live-dot');
       var liveText = document.getElementById('stage-live-text');
-      livePill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-600 text-white text-[11px] font-extrabold';
-      liveDot.className = 'w-2 h-2 rounded-full bg-white dot-pulse';
-      liveText.textContent = 'LIVE 수업 중';
+      livePill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-600/90 text-white text-[11px] font-bold shrink-0';
+      liveDot.className = 'w-1.5 h-1.5 rounded-full bg-white dot-pulse';
+      liveText.textContent = '수업 중';
 
       if (currentRole === 'student') {
         document.getElementById('entry-card').classList.add('hidden');
       }
 
-      document.getElementById('video-stage-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
-
       var now = new Date();
       if (isFirebaseReady && db) {
-        restoreMyPresence();
+        publishMyPresence();
 
         if (currentRole === 'student') {
           currentLogId = 'tlog_' + now.getTime() + '_' + Math.random().toString(36).slice(2, 6);
@@ -674,26 +1080,28 @@
           logDisconnectRef.update({ status: '종료됨', endTs: firebase.database.ServerValue.TIMESTAMP });
         }
       }
+
+      syncAllVideoTiles();
+      document.getElementById('video-stage-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     async function leaveVideoRoom() {
+      if (isLocalSharing) stopScreenShare();
       isInCall = false;
+      myStreamId = '';
       pauseClassTimer();
 
-      var iframe = document.getElementById('video-room-iframe');
-      iframe.src = 'about:blank';
-      iframe.classList.add('hidden');
-      document.getElementById('video-standby-overlay').classList.remove('hidden');
-      document.getElementById('btn-reload-video').classList.add('hidden');
-      document.getElementById('btn-leave-room').classList.add('hidden');
-      document.getElementById('btn-open-newtab').classList.add('hidden');
+      setIframeSrc('iframe-teacher', '', 'teacher');
+      setIframeSrc('iframe-student', '', 'student');
+      setIframeSrc('iframe-screen', '', 'screen');
+
       document.getElementById('entry-card').classList.remove('hidden');
 
       var livePill = document.getElementById('stage-live-pill');
       var liveDot = document.getElementById('stage-live-dot');
       var liveText = document.getElementById('stage-live-text');
-      livePill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 text-[11px] font-extrabold';
-      liveDot.className = 'w-2 h-2 rounded-full bg-slate-500';
+      livePill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 text-slate-300 text-[11px] font-bold shrink-0';
+      liveDot.className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
       liveText.textContent = '수업 종료';
 
       if (participantDisconnectRef) { try { await participantDisconnectRef.cancel(); } catch (e) {} participantDisconnectRef = null; }
@@ -711,7 +1119,126 @@
           currentLogId = null;
         }
       }
+
+      updateDockButtonsUi();
+      syncAllVideoTiles();
       showToast('화상 수업이 종료되었습니다.', 'rose');
+    }
+
+    function sendToLocalIframe(payload) {
+      var id = currentRole === 'teacher' ? 'iframe-teacher' : 'iframe-student';
+      var el = document.getElementById(id);
+      if (el && el.contentWindow) {
+        try { el.contentWindow.postMessage(payload, '*'); } catch (e) {}
+      }
+    }
+
+    function toggleMic() {
+      if (!isInCall) return alert('먼저 화상 수업을 시작해 주세요.');
+      isMicOn = !isMicOn;
+      sendToLocalIframe({ mic: isMicOn });
+      if (isFirebaseReady && db) roomRef('participants/' + currentRole).update({ micOn: isMicOn }).catch(function() {});
+      updateDockButtonsUi();
+      showToast(isMicOn ? '마이크를 켰습니다.' : '마이크를 껐습니다.');
+    }
+
+    function toggleCamera() {
+      if (!isInCall) return alert('먼저 화상 수업을 시작해 주세요.');
+      isCamOn = !isCamOn;
+      sendToLocalIframe({ camera: isCamOn });
+      if (isFirebaseReady && db) roomRef('participants/' + currentRole).update({ camOn: isCamOn }).catch(function() {});
+      updateDockButtonsUi();
+      syncAllVideoTiles();
+      showToast(isCamOn ? '카메라를 켰습니다.' : '카메라를 껐습니다.');
+    }
+
+    function unmuteRemoteAudio() {
+      var remoteId = currentRole === 'teacher' ? 'iframe-student' : 'iframe-teacher';
+      var el = document.getElementById(remoteId);
+      if (el && el.contentWindow) {
+        try {
+          el.contentWindow.postMessage({ speaker: true, volume: 1.0, mute: false }, '*');
+        } catch (e) {}
+      }
+      showToast('상대방 소리를 켰습니다.');
+    }
+
+    function toggleScreenShare() {
+      if (!isInCall) {
+        alert('먼저 [화상 수업 시작] 버튼을 눌러 수업방에 입장해 주세요.');
+        return;
+      }
+      if (!isLocalSharing) {
+        isLocalSharing = true;
+        myScreenStreamId = makeStreamId('scr');
+        currentLayout = 'meet';
+        if (isFirebaseReady && db) {
+          var sRef = roomRef('screenShare');
+          sRef.set({ active: true, streamId: myScreenStreamId, owner: currentRole, ts: Date.now() }).catch(function() {});
+          screenDisconnectRef = sRef.onDisconnect();
+          screenDisconnectRef.set({ active: false, streamId: '' });
+        }
+        updateDockButtonsUi();
+        syncAllVideoTiles();
+        showToast('화면 공유 창이 열렸습니다. 창 안의 버튼을 눌러 교재 화면을 선택해 주세요.');
+      } else {
+        stopScreenShare();
+      }
+    }
+
+    function stopScreenShare() {
+      isLocalSharing = false;
+      myScreenStreamId = '';
+      if (screenDisconnectRef) { try { screenDisconnectRef.cancel(); } catch (e) {} screenDisconnectRef = null; }
+      if (isFirebaseReady && db) {
+        roomRef('screenShare').set({ active: false, streamId: '' }).catch(function() {});
+      }
+      setIframeSrc('iframe-screen', '', 'screen');
+      updateDockButtonsUi();
+      syncAllVideoTiles();
+      showToast('화면 공유를 종료했습니다.');
+    }
+
+    function reconnectStreams() {
+      if (!isInCall) return alert('먼저 수업에 입장해 주세요.');
+      loadedTeacherUrl = '';
+      loadedStudentUrl = '';
+      loadedScreenUrl = '';
+      setIframeSrc('iframe-teacher', '', 'teacher');
+      setIframeSrc('iframe-student', '', 'student');
+      setIframeSrc('iframe-screen', '', 'screen');
+      setTimeout(function() {
+        publishMyPresence();
+        syncAllVideoTiles();
+        showToast('화상 연결을 새로고침했습니다.');
+      }, 250);
+    }
+
+    function updateDockButtonsUi() {
+      var micBtn = document.getElementById('ctrl-mic-btn');
+      var micLabel = document.getElementById('ctrl-mic-label');
+      var camBtn = document.getElementById('ctrl-cam-btn');
+      var camLabel = document.getElementById('ctrl-cam-label');
+      var shareBtn = document.getElementById('ctrl-share-btn');
+      var shareLabel = document.getElementById('ctrl-share-label');
+      var leaveBtn = document.getElementById('ctrl-leave-btn');
+
+      micLabel.textContent = isMicOn ? '마이크 켜짐' : '마이크 꺼짐';
+      micBtn.className = isMicOn
+        ? 'meet-dock-btn inline-flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-white text-xs font-semibold cursor-pointer'
+        : 'meet-dock-btn inline-flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-rose-600/90 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer';
+
+      camLabel.textContent = isCamOn ? '카메라 켜짐' : '카메라 꺼짐';
+      camBtn.className = isCamOn
+        ? 'meet-dock-btn inline-flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-white text-xs font-semibold cursor-pointer'
+        : 'meet-dock-btn inline-flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-rose-600/90 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer';
+
+      shareLabel.textContent = isLocalSharing ? '화면 공유 중지' : '화면 공유';
+      shareBtn.className = isLocalSharing
+        ? 'meet-dock-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold shadow-sm cursor-pointer'
+        : 'meet-dock-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-sm cursor-pointer';
+
+      leaveBtn.classList.toggle('hidden', !isInCall);
     }
 
     /* ---------- Firebase 초기화 & 방 구독 ---------- */
@@ -730,7 +1257,7 @@
       var paramRoom = urlParams.get('room');
       if (paramRoom) currentRoomId = sanitizeRoomId(paramRoom);
       syncRoomLabelsUi();
-      updateEngineButtonsUi();
+      applyStageLayoutClass();
 
       if (typeof firebase === 'undefined') {
         document.getElementById('sync-status-text').textContent = '인터넷 연결 필요';
@@ -742,13 +1269,13 @@
         db = firebase.database();
         isFirebaseReady = true;
 
-        document.getElementById('sync-status-dot').className = 'w-2 h-2 rounded-full bg-emerald-500 dot-pulse shrink-0';
+        document.getElementById('sync-status-dot').className = 'w-1.5 h-1.5 rounded-full bg-emerald-500 dot-pulse shrink-0';
         var statusEl = document.getElementById('sync-status-text');
-        statusEl.textContent = '실시간 서버 연결됨';
-        statusEl.className = 'text-[11px] text-emerald-600 font-bold truncate';
+        statusEl.textContent = '실시간 연결됨';
+        statusEl.className = 'text-[11px] text-emerald-600 font-semibold truncate';
 
         db.ref('.info/connected').on('value', function(snap) {
-          if (snap.val() === true && isInCall) restoreMyPresence();
+          if (snap.val() === true && isInCall) publishMyPresence();
         });
 
         db.ref(ROOT_PATH + '/config').on('value', function(snap) {
@@ -768,14 +1295,13 @@
 
         subscribeRoom(currentRoomId);
       } catch (e) {
-        document.getElementById('sync-status-text').textContent = '연결 오류: ' + e.message;
+        document.getElementById('sync-status-text').textContent = '연결 오류';
       }
     }
 
     function syncRoomLabelsUi() {
       document.getElementById('header-room-badge').textContent = '방: ' + currentRoomId;
       document.getElementById('teacher-room-input').value = currentRoomId;
-      document.getElementById('stu-entry-room-label').textContent = '실시간 1:1 화상 과외실 · 방 ' + currentRoomId;
     }
 
     function roomRef(sub) {
@@ -797,29 +1323,25 @@
       syncRoomLabelsUi();
       if (!isFirebaseReady || !db) return;
 
-      /* 선생님이 선택한 화상 서버(1/2)를 학생 화면에도 자동 동기화 */
-      var engRef = roomRef('engine');
-      var onEng = function(snap) {
-        var val = snap.val();
-        if (val && (val === 'jitsi' || val === 'vdoninja') && val !== currentEngine) {
-          currentEngine = val;
-          updateEngineButtonsUi();
-          if (isInCall) {
-            loadVideoIframe();
-            showToast('선생님이 화상 서버를 전환하여 자동으로 다시 연결합니다.');
-          }
-        }
-      };
-      engRef.on('value', onEng);
-      roomListenersCleanup.push(function() { engRef.off('value', onEng); });
-
       var pRef = roomRef('participants');
       var onP = function(snap) {
         roomState.participants = snap.val() || {};
         renderParticipantsUi();
+        syncAllVideoTiles();
       };
       pRef.on('value', onP);
       roomListenersCleanup.push(function() { pRef.off('value', onP); });
+
+      var scRef = roomRef('screenShare');
+      var onSc = function(snap) {
+        roomState.screenShare = snap.val() || { active: false, streamId: '' };
+        if (roomState.screenShare.active && roomState.screenShare.streamId && currentLayout !== 'meet') {
+          currentLayout = 'meet';
+        }
+        syncAllVideoTiles();
+      };
+      scRef.on('value', onSc);
+      roomListenersCleanup.push(function() { scRef.off('value', onSc); });
 
       var mRef = roomRef('materials');
       var onM = function(snap) {
@@ -871,7 +1393,7 @@
       if (isInCall) leaveVideoRoom();
       subscribeRoom(nextRoom);
       window.history.replaceState({}, '', window.location.pathname + '?room=' + encodeURIComponent(nextRoom));
-      showToast('수업 방이 [' + nextRoom + ']으로 변경되었습니다.');
+      showToast('수업 방이 [' + nextRoom + ']으로 이동되었습니다.');
     }
 
     function createRandomRoom() {
@@ -881,7 +1403,7 @@
       copySingleKakaoInvite();
     }
 
-    /* ---------- 카카오톡 초대 복사 (링크 딱 1개) ---------- */
+    /* ---------- 카카오톡 초대 링크 1개 복사 ---------- */
     function copySingleKakaoInvite() {
       var joinUrl = window.location.origin + window.location.pathname + '?room=' + encodeURIComponent(currentRoomId);
       var msg = '[화상 과외 수업 입장]\n아래 링크를 눌러 이름만 적으면 선생님과 바로 연결됩니다.\n\n' + joinUrl;
@@ -889,8 +1411,8 @@
 
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(msg).then(function() {
-          if (statusEl) statusEl.textContent = '✅ 링크 1개 복사 완료! 카톡방에 붙여넣기(Ctrl+V) 하세요.';
-          showToast('📋 카톡 초대 링크(1개)가 복사되었습니다!', 'amber');
+          if (statusEl) statusEl.textContent = '초대 링크(1개)가 복사되었습니다. 카카오톡 채팅방에 붙여넣기(Ctrl+V) 해주세요.';
+          showToast('카톡 초대 링크가 복사되었습니다.', 'amber');
         }).catch(function() {
           prompt('아래 문구를 복사해서 카톡에 붙여넣으세요:', msg);
         });
@@ -903,8 +1425,8 @@
     function togglePinVisibility() {
       var inp = document.getElementById('pin-input');
       var btn = document.getElementById('pin-eye-btn');
-      if (inp.type === 'password') { inp.type = 'text'; btn.textContent = '🙈'; }
-      else { inp.type = 'password'; btn.textContent = '👁️'; }
+      if (inp.type === 'password') { inp.type = 'text'; btn.textContent = '숨김'; }
+      else { inp.type = 'password'; btn.textContent = '보기'; }
     }
 
     function toggleTeacherAuthBar(force) {
@@ -915,7 +1437,7 @@
       if (show) {
         bar.classList.remove('hidden');
         inp.type = 'password';
-        document.getElementById('pin-eye-btn').textContent = '👁️';
+        document.getElementById('pin-eye-btn').textContent = '보기';
         inp.value = '';
         inp.focus();
       } else {
@@ -939,7 +1461,7 @@
 
     function switchRole(role) {
       if (isInCall && role !== currentRole) {
-        if (!confirm('역할을 바꾸면 현재 화상방에서 나갑니다. 계속할까요?')) return;
+        if (!confirm('역할을 바꾸면 현재 화상 수업에서 나갑니다. 계속할까요?')) return;
         leaveVideoRoom();
       }
       currentRole = role;
@@ -949,12 +1471,12 @@
       }
 
       document.getElementById('tab-student-btn').className = !isTeacher
-        ? 'px-3 sm:px-4 py-1.5 rounded-xl text-xs font-extrabold bg-white text-indigo-600 shadow-sm transition cursor-pointer'
-        : 'px-3 sm:px-4 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+        ? 'px-3.5 py-1.5 rounded-[10px] text-xs font-bold bg-white text-slate-900 shadow-xs transition cursor-pointer'
+        : 'px-3.5 py-1.5 rounded-[10px] text-xs font-semibold text-slate-500 hover:text-slate-900 transition cursor-pointer';
 
       document.getElementById('tab-teacher-btn').className = isTeacher
-        ? 'px-3 sm:px-4 py-1.5 rounded-xl text-xs font-extrabold bg-slate-900 text-white shadow-sm transition flex items-center gap-1 cursor-pointer'
-        : 'px-3 sm:px-4 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 transition flex items-center gap-1 cursor-pointer';
+        ? 'px-3.5 py-1.5 rounded-[10px] text-xs font-bold bg-slate-900 text-white shadow-xs transition flex items-center gap-1 cursor-pointer'
+        : 'px-3.5 py-1.5 rounded-[10px] text-xs font-semibold text-slate-500 hover:text-slate-900 transition flex items-center gap-1 cursor-pointer';
 
       document.getElementById('student-entry-panel').classList.toggle('hidden', isTeacher);
       document.getElementById('teacher-entry-panel').classList.toggle('hidden', !isTeacher);
@@ -964,6 +1486,7 @@
       document.getElementById('btn-clear-chat').classList.toggle('hidden', !isTeacher);
 
       renderParticipantsUi();
+      syncAllVideoTiles();
       renderMaterials();
       renderSubmissions();
     }
@@ -994,17 +1517,17 @@
       var tOnline = Boolean(teacher && teacher.online);
       var sOnline = Boolean(student && student.online);
 
-      var tStatus = tOnline ? ('👩‍🏫 ' + teacher.name + ' 접속 중') : '👩‍🏫 선생님 대기';
-      var sStatus = sOnline ? ('🎓 ' + student.name + ' 접속 중') : '🎓 학생 대기';
+      var tStatus = tOnline ? (teacher.name + ' 접속 중') : '선생님 대기';
+      var sStatus = sOnline ? (student.name + ' 접속 중') : '학생 대기';
       document.getElementById('stage-participants-text').textContent = tStatus + ' · ' + sStatus;
 
       var stuWaitPill = document.getElementById('stu-teacher-waiting-pill');
       if (stuWaitPill) {
-        stuWaitPill.textContent = tOnline ? ('✅ ' + teacher.name + '님이 수업방에서 기다리고 있습니다') : '👩‍🏫 선생님 입장 대기 중';
+        stuWaitPill.textContent = tOnline ? (teacher.name + '님이 수업방에서 기다리고 있습니다.') : '이름을 적고 입장하면 선생님 화면과 연결됩니다.';
       }
       var tchWaitPill = document.getElementById('teacher-stu-waiting-pill');
       if (tchWaitPill) {
-        tchWaitPill.textContent = sOnline ? ('✅ ' + student.name + ' 학생 접속 중') : '🎓 학생 입장 대기 중';
+        tchWaitPill.textContent = sOnline ? (student.name + ' 학생 접속 중') : '학생 대기 중';
       }
     }
 
@@ -1096,10 +1619,11 @@
       wbStrokesRef.on('value', wbStrokeValueHandler);
     }
 
-    /* ---------- 메모 채팅 & 반응 ---------- */
+    /* ---------- 채팅 & 반응 ---------- */
     function toggleChatPanel() {
       var panel = document.getElementById('chat-panel');
       panel.classList.toggle('hidden');
+      panel.classList.toggle('flex');
       if (!panel.classList.contains('hidden')) {
         document.getElementById('chat-input').focus();
       }
@@ -1135,14 +1659,14 @@
       var box = document.getElementById('chat-messages');
       var msgs = Object.values(roomState.chat || {}).sort(function(a, b) { return (a.ts || 0) - (b.ts || 0); });
       if (msgs.length === 0) {
-        box.innerHTML = '<p class="text-center text-slate-500 py-5">수업 중 단어, 링크, 질문을 남길 수 있습니다.</p>';
+        box.innerHTML = '<p class="text-center text-slate-500 py-8">단어, 문제 번호, 질문을 편하게 남겨보세요.</p>';
         return;
       }
       box.innerHTML = msgs.map(function(m) {
         var isT = m.role === 'teacher';
-        return '<div class="rounded-2xl p-2.5 ' + (isT ? 'bg-indigo-600/30 border border-indigo-500/40' : 'bg-slate-800 border border-slate-700') + '">' +
+        return '<div class="rounded-xl p-2.5 ' + (isT ? 'bg-indigo-500/20 border border-indigo-400/25' : 'bg-white/5 border border-white/10') + '">' +
           '<div class="flex items-center justify-between gap-2 mb-1">' +
-            '<span class="font-extrabold ' + (isT ? 'text-indigo-300' : 'text-emerald-300') + '">' + escapeHtml(m.sender) + '</span>' +
+            '<span class="font-bold ' + (isT ? 'text-indigo-300' : 'text-emerald-300') + '">' + escapeHtml(m.sender) + '</span>' +
             '<span class="text-[10px] text-slate-400">' + escapeHtml(m.time) + '</span>' +
           '</div>' +
           '<p class="text-slate-100 break-words leading-relaxed">' + escapeHtml(m.text) + '</p>' +
@@ -1173,18 +1697,18 @@
     function renderMaterials() {
       var box = document.getElementById('materials-list');
       if (roomState.materials.length === 0) {
-        box.innerHTML = '<div class="rounded-2xl bg-emerald-50/50 border border-dashed border-emerald-200 py-6 text-center text-xs font-bold text-emerald-900/50">등록된 수업 자료가 없습니다.</div>';
+        box.innerHTML = '<div class="rounded-xl bg-slate-50 border border-dashed border-slate-200 py-6 text-center text-xs text-slate-400">등록된 수업 자료가 없습니다.</div>';
         return;
       }
       box.innerHTML = roomState.materials.map(function(m) {
         var delBtn = currentRole === 'teacher'
-          ? '<button type="button" onclick="deleteMaterial(' + m.id + ')" class="px-2 py-1 rounded-lg bg-white text-rose-500 border border-rose-200 text-[11px] font-bold cursor-pointer">삭제</button>'
+          ? '<button type="button" onclick="deleteMaterial(' + m.id + ')" title="자료 삭제" class="px-2 py-1 rounded-lg bg-white text-rose-500 border border-slate-200 text-[11px] font-semibold cursor-pointer">삭제</button>'
           : '';
-        return '<div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-white border border-emerald-200/90">' +
-          '<div class="min-w-0"><p class="text-xs sm:text-sm font-extrabold text-slate-800 truncate">📄 ' + escapeHtml(m.name) + '</p><p class="text-[10px] text-slate-400">' + escapeHtml(m.time) + '</p></div>' +
+        return '<div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50/80 border border-slate-200/70">' +
+          '<div class="min-w-0"><p class="text-xs sm:text-sm font-semibold text-slate-800 truncate">' + escapeHtml(m.name) + '</p><p class="text-[10px] text-slate-400">' + escapeHtml(m.time) + '</p></div>' +
           '<div class="flex items-center gap-1.5 shrink-0">' +
-            '<button type="button" onclick="openViewer(\'material\', ' + m.id + ')" class="px-2.5 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-extrabold cursor-pointer">보기</button>' +
-            '<a href="' + m.dataUrl + '" download="' + escapeHtml(m.name) + '" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">저장</a>' + delBtn +
+            '<button type="button" onclick="openViewer(\'material\', ' + m.id + ')" title="자료 크게 보기" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 text-xs font-semibold cursor-pointer">보기</button>' +
+            '<a href="' + m.dataUrl + '" download="' + escapeHtml(m.name) + '" title="내 기기에 저장" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">저장</a>' + delBtn +
           '</div></div>';
       }).join('');
     }
@@ -1201,7 +1725,7 @@
         if (isFirebaseReady && db) roomRef('submissions/' + item.id).set(item);
         document.getElementById('sub-note').value = '';
         e.target.value = '';
-        showToast('📸 풀이 자료가 제출되었습니다!');
+        showToast('풀이 자료가 제출되었습니다.');
       };
       reader.readAsDataURL(file);
     }
@@ -1213,17 +1737,17 @@
     function renderSubmissions() {
       var box = document.getElementById('submissions-list');
       if (roomState.submissions.length === 0) {
-        box.innerHTML = '<div class="rounded-2xl bg-rose-50/50 border border-dashed border-rose-200 py-6 text-center text-xs font-bold text-rose-900/50">제출된 풀이 사진이 없습니다.</div>';
+        box.innerHTML = '<div class="rounded-xl bg-slate-50 border border-dashed border-slate-200 py-6 text-center text-xs text-slate-400">제출된 풀이 사진이 없습니다.</div>';
         return;
       }
       box.innerHTML = roomState.submissions.map(function(s) {
         var delBtn = currentRole === 'teacher'
-          ? '<button type="button" onclick="deleteSubmission(' + s.id + ')" class="px-2 py-1 rounded-lg bg-white text-rose-500 border border-rose-200 text-[11px] font-bold cursor-pointer">삭제</button>'
+          ? '<button type="button" onclick="deleteSubmission(' + s.id + ')" title="제출물 삭제" class="px-2 py-1 rounded-lg bg-white text-rose-500 border border-slate-200 text-[11px] font-semibold cursor-pointer">삭제</button>'
           : '';
-        return '<div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-white border border-rose-200/90">' +
-          '<div class="min-w-0"><p class="text-xs sm:text-sm font-extrabold text-slate-800 truncate">' + escapeHtml(s.student) + ' · ' + escapeHtml(s.note) + '</p><p class="text-[10px] text-slate-400">' + escapeHtml(s.fileName) + ' (' + escapeHtml(s.time) + ')</p></div>' +
+        return '<div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50/80 border border-slate-200/70">' +
+          '<div class="min-w-0"><p class="text-xs sm:text-sm font-semibold text-slate-800 truncate">' + escapeHtml(s.student) + ' · ' + escapeHtml(s.note) + '</p><p class="text-[10px] text-slate-400">' + escapeHtml(s.fileName) + ' (' + escapeHtml(s.time) + ')</p></div>' +
           '<div class="flex items-center gap-1.5 shrink-0">' +
-            '<button type="button" onclick="openViewer(\'sub\', ' + s.id + ')" class="px-3 py-1.5 rounded-xl bg-rose-500 text-white text-xs font-extrabold cursor-pointer">크게 보기</button>' + delBtn +
+            '<button type="button" onclick="openViewer(\'sub\', ' + s.id + ')" title="제출 사진 크게 보기" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">크게 보기</button>' + delBtn +
           '</div></div>';
       }).join('');
     }
@@ -1232,14 +1756,14 @@
       var list = kind === 'material' ? roomState.materials : roomState.submissions;
       var item = list.find(function(x) { return x.id === id; });
       if (!item) return;
-      document.getElementById('viewer-title').textContent = kind === 'material' ? ('📚 ' + item.name) : ('📸 ' + item.student + ' - ' + item.note);
+      document.getElementById('viewer-title').textContent = kind === 'material' ? item.name : (item.student + ' - ' + item.note);
       var content = document.getElementById('viewer-content');
       if (item.type === 'application/pdf') {
         content.innerHTML = '<iframe src="' + item.dataUrl + '" class="w-full h-[500px]"></iframe>';
       } else if (String(item.type || '').indexOf('image/') === 0) {
         content.innerHTML = '<img src="' + item.dataUrl + '" class="max-h-[520px] object-contain" />';
       } else {
-        content.innerHTML = '<div class="p-8 text-center"><a href="' + item.dataUrl + '" download="' + escapeHtml(item.name || item.fileName) + '" class="inline-block px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">파일 다운로드</a></div>';
+        content.innerHTML = '<div class="p-8 text-center"><a href="' + item.dataUrl + '" download="' + escapeHtml(item.name || item.fileName) + '" class="inline-block px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">파일 다운로드</a></div>';
       }
       var box = document.getElementById('viewer-box');
       box.classList.remove('hidden');
@@ -1258,12 +1782,12 @@
         var endLabel = l.endTime || (l.endTs ? formatAmPmTime(new Date(l.endTs)) : '수업 중');
         var dur = (l.startTs && l.endTs) ? formatDuration(l.endTs - l.startTs) : (l.status === '수업 중' ? '진행 중' : '-');
         return '<tr class="hover:bg-slate-50">' +
-          '<td class="py-2.5 px-3.5 font-extrabold text-slate-900">' + escapeHtml(l.student) + '</td>' +
-          '<td class="py-2.5 px-3.5 font-bold text-indigo-600">' + escapeHtml(l.room) + '</td>' +
+          '<td class="py-2.5 px-3.5 font-bold text-slate-900">' + escapeHtml(l.student) + '</td>' +
+          '<td class="py-2.5 px-3.5 font-semibold text-indigo-600">' + escapeHtml(l.room) + '</td>' +
           '<td class="py-2.5 px-3.5 text-slate-600 tabular-nums">' + escapeHtml(l.dateStr) + '</td>' +
-          '<td class="py-2.5 px-3.5 font-semibold text-slate-800 tabular-nums">' + escapeHtml(l.startTime) + ' ~ ' + escapeHtml(endLabel) + '</td>' +
+          '<td class="py-2.5 px-3.5 font-medium text-slate-800 tabular-nums">' + escapeHtml(l.startTime) + ' ~ ' + escapeHtml(endLabel) + '</td>' +
           '<td class="py-2.5 px-3.5 text-slate-600 tabular-nums">' + escapeHtml(dur) + '</td>' +
-          '<td class="py-2.5 px-3.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ' + (l.status === '수업 중' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600') + '">' + escapeHtml(l.status) + '</span></td>' +
+          '<td class="py-2.5 px-3.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ' + (l.status === '수업 중' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600') + '">' + escapeHtml(l.status) + '</span></td>' +
         '</tr>';
       }).join('');
     }
