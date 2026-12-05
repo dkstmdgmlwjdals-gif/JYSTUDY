@@ -455,6 +455,10 @@
             <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3C6.48 3 2 6.58 2 11c0 2.83 1.84 5.31 4.62 6.72-.16.58-.58 2.1-.66 2.43-.1.4.15.4.31.29.13-.09 2.04-1.38 2.86-1.94.92.14 1.88.21 2.87.21 5.52 0 10-3.58 10-8s-4.48-8-10-8z"/></svg>
             <span>카톡 링크 복사</span>
           </button>
+          <button type="button" onclick="launchKakaoDirect()" title="초대 링크를 자동 복사하고 카카오톡 앱을 바로 엽니다" class="px-3.5 py-2 rounded-xl bg-[#3A1D1D] hover:bg-[#2a1414] text-[#FEE500] text-xs font-bold shadow-2xs transition cursor-pointer inline-flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" /></svg>
+            <span>카톡 바로 연결</span>
+          </button>
           <button type="button" id="btn-drive-setup" onclick="openDriveConfigModal()" title="녹화 영상을 구글 드라이브에 자동 저장하도록 연결합니다" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer inline-flex items-center gap-1.5">
             <span id="drive-btn-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
             <span id="drive-btn-label">구글 드라이브 연동</span>
@@ -2358,10 +2362,14 @@
       copySingleKakaoInvite();
     }
 
-    /* ---------- 카카오톡 초대 링크 1개 복사 ---------- */
-    function copySingleKakaoInvite() {
+    /* ---------- 카카오톡 초대 링크 1개 복사 & 카톡 바로 연결 ---------- */
+    function buildKakaoInviteMessage() {
       var joinUrl = window.location.origin + window.location.pathname + '?room=' + encodeURIComponent(currentRoomId);
-      var msg = '[화상 과외 수업 입장]\n아래 링크를 누르면 크롬/사파리로 바로 열립니다.\n\n' + joinUrl;
+      return '[화상 과외 수업 입장]\n아래 링크를 누르면 크롬/사파리로 바로 열립니다.\n\n' + joinUrl;
+    }
+
+    function copySingleKakaoInvite() {
+      var msg = buildKakaoInviteMessage();
       var statusEl = document.getElementById('teacher-copy-status');
 
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -2373,6 +2381,40 @@
         });
       } else {
         prompt('아래 문구를 복사해서 카톡에 붙여넣으세요:', msg);
+      }
+    }
+
+    function launchKakaoDirect() {
+      var msg = buildKakaoInviteMessage();
+      var statusEl = document.getElementById('teacher-copy-status');
+
+      var openApp = function() {
+        if (statusEl) {
+          statusEl.textContent = '초대 링크가 복사되었고 카카오톡을 바로 실행했습니다. 학생 채팅방에 붙여넣기(Ctrl+V) 해주세요.';
+        }
+        showToast('초대 링크 복사 완료 · 카카오톡을 바로 엽니다.', 'amber');
+        var a = document.createElement('a');
+        a.href = 'kakaotalk://launch';
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function() { a.remove(); }, 500);
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(msg).then(openApp).catch(openApp);
+      } else {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = msg;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+        } catch (e) {}
+        openApp();
       }
     }
 
