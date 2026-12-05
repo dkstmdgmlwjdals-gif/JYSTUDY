@@ -572,26 +572,34 @@
         <div class="flex-1 p-3 sm:p-4">
           <div id="meet-stage-grid" class="stage-grid-meet mode-normal">
 
-            <!-- 1. 선생님 화면 공유 타일 -->
+            <!-- 1. 선생님 화면 공유 타일 (100% 한글 자체 엔진 - 영문 설정 화면 없음) -->
             <div id="tile-screen" class="tile-screen relative rounded-2xl overflow-hidden bg-[#1B1F27] border border-indigo-500/40 flex flex-col items-center justify-center">
-              <div id="teacher-screen-guide" class="hidden absolute top-0 inset-x-0 z-20 bg-indigo-600/95 backdrop-blur-sm px-4 py-2 flex items-center justify-between gap-2 text-xs font-semibold text-white">
-                <span>화면 중앙의 버튼을 눌러 공유할 교재 창(PDF·한글·판서 등)을 선택해 주세요.</span>
-                <button type="button" onclick="document.getElementById('teacher-screen-guide').classList.add('hidden')" title="안내 닫기" class="px-2 py-0.5 rounded bg-white/20 hover:bg-white/30 text-[11px] font-bold cursor-pointer shrink-0">닫기</button>
-              </div>
+              <!-- 선생님 본인 공유 화면 미리보기 -->
+              <video id="local-screen-video" autoplay playsinline muted class="hidden w-full h-full object-contain bg-black"></video>
 
-              <iframe
-                id="iframe-screen"
-                title="선생님 공유 화면"
-                class="w-full h-full border-0 bg-black"
-                allow="display-capture; fullscreen; autoplay"
-                allowfullscreen
-              ></iframe>
+              <!-- 학생 화면에 표시되는 선생님 공유 화면 (WebRTC 고속 영상 / 실시간 HD 화면 동기화) -->
+              <video id="remote-screen-video" autoplay playsinline muted class="hidden w-full h-full object-contain bg-black"></video>
+              <img id="remote-screen-img" alt="선생님 공유 화면" class="hidden w-full h-full object-contain bg-black select-none" />
+
+              <!-- 공유 화면 불러오는 중 안내 (100% 한글) -->
+              <div id="screen-loading-overlay" class="hidden absolute inset-0 z-10 bg-[#1B1F27] flex flex-col items-center justify-center text-center p-5">
+                <div class="w-12 h-12 rounded-2xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300 mb-3">
+                  <svg class="w-6 h-6 animate-pulse" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m6-12V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V5.25m18 0A2.25 2.25 0 0018.75 3H5.25A2.25 2.25 0 003 5.25m18 0V12a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 12V5.25" />
+                  </svg>
+                </div>
+                <p class="text-sm font-bold text-white">공유 화면을 불러오는 중입니다...</p>
+                <p class="text-xs text-slate-400 mt-1">잠시 후 선생님 교재 화면이 선명하게 표시됩니다.</p>
+              </div>
 
               <div class="absolute bottom-3 left-3 z-20 pointer-events-none flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/65 backdrop-blur-md text-[11px] font-bold text-white border border-white/10">
                 <span class="w-2 h-2 rounded-full bg-emerald-400 dot-pulse"></span>
-                <span>선생님 화면 공유 중</span>
+                <span id="screen-tile-status-label">선생님 화면 공유 중</span>
               </div>
-              <button type="button" onclick="toggleTileFullscreen('tile-screen')" title="공유 화면만 전체 화면으로 크게 보기" class="absolute bottom-3 right-3 z-20 px-2.5 py-1 rounded-lg bg-black/65 hover:bg-black/85 text-white text-[11px] font-semibold border border-white/10 cursor-pointer">크게 보기</button>
+              <div class="absolute bottom-3 right-3 z-20 flex items-center gap-1.5">
+                <button type="button" id="btn-change-screen-source" onclick="switchSharedScreenWindow()" title="공유 중인 창을 다른 교재 창으로 바꿉니다" class="hidden px-2.5 py-1 rounded-lg bg-indigo-600/90 hover:bg-indigo-500 text-white text-[11px] font-semibold border border-white/10 cursor-pointer">창 바꾸기</button>
+                <button type="button" onclick="toggleTileFullscreen('tile-screen')" title="공유 화면만 전체 화면으로 크게 보기" class="px-2.5 py-1 rounded-lg bg-black/65 hover:bg-black/85 text-white text-[11px] font-semibold border border-white/10 cursor-pointer">크게 보기</button>
+              </div>
             </div>
 
             <!-- 2. 선생님 카메라 타일 -->
@@ -936,10 +944,28 @@
     var isLocalSharing = false;
 
     var myStreamId = '';
-    var myScreenStreamId = '';
+    var myScreenSessionId = '';
     var loadedTeacherUrl = '';
     var loadedStudentUrl = '';
-    var loadedScreenUrl = '';
+
+    /* 100% 자체 한글 화면 공유 엔진 변수 (실시간 HD 프레임 동기화 + WebRTC 자동 업그레이드) */
+    var localScreenStream = null;
+    var screenCaptureCanvas = null;
+    var screenCaptureCtx = null;
+    var screenDiffCanvas = null;
+    var screenDiffCtx = null;
+    var lastDiffPixels = null;
+    var lastFrameSentAt = 0;
+    var screenFrameLoopActive = false;
+    var screenFrameTimer = null;
+    var screenFrameSeq = 0;
+    var screenForceNextFrame = false;
+    var screenWebpSupported = null;
+    var lastRemoteScreenStudentTs = 0;
+
+    var screenPc = null;
+    var screenRtcConnected = false;
+    var screenRtcCleanupFns = [];
 
     var globalConfig = {
       pin: '1234',
@@ -1978,9 +2004,301 @@
       return url;
     }
 
-    function buildPushScreenUrl(streamId) {
-      return 'https://vdo.ninja/?push=' + encodeURIComponent(streamId) +
-        '&ln=ko&screenshare&cleanoutput&noheader&noaudio&quality=2&fps=15';
+    /* ---------- 100% 한글 자체 화면 공유 엔진 (외부 영문 화면 완전 제거) ---------- */
+    function checkWebpSupport() {
+      if (screenWebpSupported !== null) return screenWebpSupported;
+      try {
+        var c = document.createElement('canvas');
+        c.width = 2; c.height = 2;
+        screenWebpSupported = c.toDataURL('image/webp').indexOf('data:image/webp') === 0;
+      } catch (e) {
+        screenWebpSupported = false;
+      }
+      return screenWebpSupported;
+    }
+
+    function detectFrameChange(videoEl) {
+      if (!screenDiffCanvas) {
+        screenDiffCanvas = document.createElement('canvas');
+        screenDiffCanvas.width = 48;
+        screenDiffCanvas.height = 27;
+        screenDiffCtx = screenDiffCanvas.getContext('2d', { willReadFrequently: true });
+      }
+      screenDiffCtx.drawImage(videoEl, 0, 0, 48, 27);
+      var data = screenDiffCtx.getImageData(0, 0, 48, 27).data;
+      if (!lastDiffPixels) {
+        lastDiffPixels = new Uint8ClampedArray(data);
+        return true;
+      }
+      var changed = 0;
+      var total = 48 * 27;
+      for (var i = 0; i < data.length; i += 4) {
+        var dr = Math.abs(data[i] - lastDiffPixels[i]);
+        var dg = Math.abs(data[i + 1] - lastDiffPixels[i + 1]);
+        var dbv = Math.abs(data[i + 2] - lastDiffPixels[i + 2]);
+        if (dr + dg + dbv > 28) changed++;
+      }
+      if (changed > Math.max(4, total * 0.004)) {
+        lastDiffPixels = new Uint8ClampedArray(data);
+        return true;
+      }
+      return false;
+    }
+
+    function captureScreenDataUrl(videoEl) {
+      var vw = videoEl.videoWidth || 1280;
+      var vh = videoEl.videoHeight || 720;
+      var maxW = 1280;
+      var scale = vw > maxW ? (maxW / vw) : 1;
+      var tw = Math.max(320, Math.round(vw * scale));
+      var th = Math.max(180, Math.round(vh * scale));
+
+      if (!screenCaptureCanvas) {
+        screenCaptureCanvas = document.createElement('canvas');
+        screenCaptureCtx = screenCaptureCanvas.getContext('2d');
+      }
+      if (screenCaptureCanvas.width !== tw || screenCaptureCanvas.height !== th) {
+        screenCaptureCanvas.width = tw;
+        screenCaptureCanvas.height = th;
+      }
+      screenCaptureCtx.drawImage(videoEl, 0, 0, tw, th);
+
+      var useWebp = checkWebpSupport();
+      var quality = 0.74;
+      var out = screenCaptureCanvas.toDataURL(useWebp ? 'image/webp' : 'image/jpeg', quality);
+      if (out.length > 260000) {
+        out = screenCaptureCanvas.toDataURL(useWebp ? 'image/webp' : 'image/jpeg', 0.56);
+      }
+      return out;
+    }
+
+    function startScreenFrameLoop() {
+      stopScreenFrameLoop();
+      screenFrameLoopActive = true;
+      lastDiffPixels = null;
+      lastFrameSentAt = 0;
+      screenForceNextFrame = true;
+
+      var tick = async function() {
+        if (!screenFrameLoopActive || !isLocalSharing || !localScreenStream) return;
+        var videoEl = document.getElementById('local-screen-video');
+
+        if (!screenRtcConnected && videoEl && videoEl.readyState >= 2 && videoEl.videoWidth > 0 && isFirebaseReady && db) {
+          var now = Date.now();
+          var needsHeartbeat = (now - lastFrameSentAt) > 6000;
+          var changed = screenForceNextFrame || needsHeartbeat || detectFrameChange(videoEl);
+
+          if (changed) {
+            screenForceNextFrame = false;
+            try {
+              var dataUrl = captureScreenDataUrl(videoEl);
+              screenFrameSeq += 1;
+              lastFrameSentAt = Date.now();
+              await roomRef('screenFrame').set({
+                sessionId: myScreenSessionId,
+                seq: screenFrameSeq,
+                ts: lastFrameSentAt,
+                img: dataUrl
+              });
+            } catch (err) {}
+          }
+        }
+
+        if (screenFrameLoopActive) {
+          screenFrameTimer = setTimeout(tick, screenRtcConnected ? 1500 : 280);
+        }
+      };
+      screenFrameTimer = setTimeout(tick, 180);
+    }
+
+    function stopScreenFrameLoop() {
+      screenFrameLoopActive = false;
+      if (screenFrameTimer) {
+        clearTimeout(screenFrameTimer);
+        screenFrameTimer = null;
+      }
+      lastDiffPixels = null;
+    }
+
+    function cleanupScreenRtc() {
+      screenRtcConnected = false;
+      screenRtcCleanupFns.forEach(function(fn) { try { fn(); } catch (e) {} });
+      screenRtcCleanupFns = [];
+      if (screenPc) {
+        try {
+          screenPc.ontrack = null;
+          screenPc.onicecandidate = null;
+          screenPc.oniceconnectionstatechange = null;
+          screenPc.close();
+        } catch (e) {}
+        screenPc = null;
+      }
+      var rVid = document.getElementById('remote-screen-video');
+      if (rVid) {
+        rVid.srcObject = null;
+        rVid.classList.add('hidden');
+      }
+    }
+
+    function startTeacherScreenRtc(sessionId) {
+      cleanupScreenRtc();
+      if (!isFirebaseReady || !db || !localScreenStream) return;
+      var reqRef = roomRef('screenRtc/' + sessionId + '/viewerReady');
+      var lastReq = null;
+      var onViewerReady = async function(snap) {
+        var reqTs = snap.val();
+        if (!reqTs || reqTs === lastReq || !isLocalSharing || !localScreenStream) return;
+        lastReq = reqTs;
+        screenForceNextFrame = true;
+
+        try {
+          if (screenPc) { try { screenPc.close(); } catch (e) {} }
+          screenRtcConnected = false;
+          screenPc = new RTCPeerConnection({
+            iceServers: [
+              { urls: 'stun:stun.l.google.com:19302' },
+              { urls: 'stun:stun1.l.google.com:19302' }
+            ]
+          });
+          localScreenStream.getVideoTracks().forEach(function(t) {
+            screenPc.addTrack(t, localScreenStream);
+          });
+          var rtcBase = roomRef('screenRtc/' + sessionId);
+          await Promise.all([
+            rtcBase.child('offer').remove(),
+            rtcBase.child('answer').remove(),
+            rtcBase.child('tCand').remove(),
+            rtcBase.child('sCand').remove()
+          ]);
+
+          var peer = screenPc;
+          peer.onicecandidate = function(e) {
+            if (e.candidate && screenPc === peer) {
+              rtcBase.child('tCand').push(e.candidate.toJSON());
+            }
+          };
+          peer.oniceconnectionstatechange = function() {
+            if (screenPc !== peer) return;
+            var st = peer.iceConnectionState;
+            screenRtcConnected = (st === 'connected' || st === 'completed');
+            if (!screenRtcConnected) screenForceNextFrame = true;
+          };
+
+          var offer = await peer.createOffer();
+          if (screenPc !== peer) return;
+          await peer.setLocalDescription(offer);
+          await rtcBase.child('offer').set({ type: offer.type, sdp: offer.sdp });
+
+          var ansRef = rtcBase.child('answer');
+          var onAns = async function(aSnap) {
+            var ans = aSnap.val();
+            if (screenPc !== peer || !ans || !ans.sdp || peer.currentRemoteDescription) return;
+            try { await peer.setRemoteDescription(new RTCSessionDescription(ans)); } catch (e) {}
+          };
+          ansRef.on('value', onAns);
+
+          var sCandRef = rtcBase.child('sCand');
+          var onSCand = function(cSnap) {
+            var c = cSnap.val();
+            if (screenPc !== peer || !c) return;
+            peer.addIceCandidate(new RTCIceCandidate(c)).catch(function() {});
+          };
+          sCandRef.on('child_added', onSCand);
+
+          screenRtcCleanupFns.push(function() {
+            ansRef.off('value', onAns);
+            sCandRef.off('child_added', onSCand);
+          });
+        } catch (e) {}
+      };
+      reqRef.on('value', onViewerReady);
+      screenRtcCleanupFns.push(function() { reqRef.off('value', onViewerReady); });
+    }
+
+    var activeViewerScreenSession = '';
+    function startViewerScreenRtc(sessionId) {
+      if (!sessionId || activeViewerScreenSession === sessionId) return;
+      cleanupScreenRtc();
+      activeViewerScreenSession = sessionId;
+      if (!isFirebaseReady || !db) return;
+
+      var rtcBase = roomRef('screenRtc/' + sessionId);
+      var offerRef = rtcBase.child('offer');
+      var onOffer = async function(snap) {
+        var offer = snap.val();
+        if (!offer || !offer.sdp || activeViewerScreenSession !== sessionId) return;
+        try {
+          if (screenPc) { try { screenPc.close(); } catch (e) {} }
+          screenPc = new RTCPeerConnection({
+            iceServers: [
+              { urls: 'stun:stun.l.google.com:19302' },
+              { urls: 'stun:stun1.l.google.com:19302' }
+            ]
+          });
+          var peer = screenPc;
+          peer.ontrack = function(ev) {
+            var rVid = document.getElementById('remote-screen-video');
+            var rImg = document.getElementById('remote-screen-img');
+            var loading = document.getElementById('screen-loading-overlay');
+            var st = (ev.streams && ev.streams[0]) ? ev.streams[0] : new MediaStream([ev.track]);
+            rVid.srcObject = st;
+            rVid.muted = true;
+            rVid.play().then(function() {
+              screenRtcConnected = true;
+              rVid.classList.remove('hidden');
+              if (rImg) rImg.classList.add('hidden');
+              if (loading) loading.classList.add('hidden');
+            }).catch(function() {});
+          };
+          peer.onicecandidate = function(e) {
+            if (e.candidate && screenPc === peer) {
+              rtcBase.child('sCand').push(e.candidate.toJSON());
+            }
+          };
+          peer.oniceconnectionstatechange = function() {
+            if (screenPc !== peer) return;
+            var st = peer.iceConnectionState;
+            if (st === 'failed' || st === 'disconnected' || st === 'closed') {
+              screenRtcConnected = false;
+              var rVid = document.getElementById('remote-screen-video');
+              var rImg = document.getElementById('remote-screen-img');
+              if (rVid) rVid.classList.add('hidden');
+              if (rImg && rImg.src) rImg.classList.remove('hidden');
+            }
+          };
+
+          var tCandRef = rtcBase.child('tCand');
+          var onTCand = function(cSnap) {
+            var c = cSnap.val();
+            if (screenPc !== peer || !c) return;
+            peer.addIceCandidate(new RTCIceCandidate(c)).catch(function() {});
+          };
+          tCandRef.on('child_added', onTCand);
+          screenRtcCleanupFns.push(function() { tCandRef.off('child_added', onTCand); });
+
+          await peer.setRemoteDescription(new RTCSessionDescription(offer));
+          var ans = await peer.createAnswer();
+          await peer.setLocalDescription(ans);
+          await rtcBase.child('answer').set({ type: ans.type, sdp: ans.sdp });
+        } catch (e) {}
+      };
+      offerRef.on('value', onOffer);
+      screenRtcCleanupFns.push(function() { offerRef.off('value', onOffer); });
+
+      rtcBase.child('viewerReady').set(Date.now()).catch(function() {});
+    }
+
+    async function detectLocalCameraAvailability() {
+      if (devicePrefs.videoDevice === 'none') return;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+      try {
+        var list = await navigator.mediaDevices.enumerateDevices();
+        var hasCam = list.some(function(d) { return d.kind === 'videoinput'; });
+        if (!hasCam) {
+          devicePrefs.videoDevice = 'none';
+          isCamOn = false;
+        }
+      } catch (e) {}
     }
 
     /* ---------- 구글 미트 레이아웃 제어 ---------- */
@@ -1993,7 +2311,7 @@
       var grid = document.getElementById('meet-stage-grid');
       if (!grid) return;
 
-      var shareActive = Boolean(isLocalSharing || (roomState.screenShare && roomState.screenShare.active && roomState.screenShare.streamId));
+      var shareActive = Boolean(isLocalSharing || (roomState.screenShare && roomState.screenShare.active));
       var effectiveClass = 'mode-normal';
 
       if (shareActive && currentLayout === 'meet') {
@@ -2041,11 +2359,9 @@
       if (!el) return;
       if (cacheKey === 'teacher' && loadedTeacherUrl === url) return;
       if (cacheKey === 'student' && loadedStudentUrl === url) return;
-      if (cacheKey === 'screen' && loadedScreenUrl === url) return;
 
       if (cacheKey === 'teacher') loadedTeacherUrl = url;
       if (cacheKey === 'student') loadedStudentUrl = url;
-      if (cacheKey === 'screen') loadedScreenUrl = url;
 
       if (!url) {
         el.src = 'about:blank';
@@ -2122,16 +2438,55 @@
         sDot.className = 'w-1.5 h-1.5 rounded-full ' + (sOnline ? 'bg-emerald-400' : 'bg-slate-400');
       }
 
-      var guideEl = document.getElementById('teacher-screen-guide');
-      if (isLocalSharing && myScreenStreamId) {
-        setIframeSrc('iframe-screen', buildPushScreenUrl(myScreenStreamId), 'screen');
-        guideEl.classList.remove('hidden');
-      } else if (isInCall && share && share.active && share.streamId) {
-        setIframeSrc('iframe-screen', buildViewUrl(share.streamId, true), 'screen');
-        guideEl.classList.add('hidden');
+      var localScrVid = document.getElementById('local-screen-video');
+      var remoteScrVid = document.getElementById('remote-screen-video');
+      var remoteScrImg = document.getElementById('remote-screen-img');
+      var scrLoading = document.getElementById('screen-loading-overlay');
+      var changeScrBtn = document.getElementById('btn-change-screen-source');
+      var scrLabel = document.getElementById('screen-tile-status-label');
+
+      if (isLocalSharing && localScreenStream) {
+        if (localScrVid.srcObject !== localScreenStream) {
+          localScrVid.srcObject = localScreenStream;
+          localScrVid.play().catch(function() {});
+        }
+        localScrVid.classList.remove('hidden');
+        remoteScrVid.classList.add('hidden');
+        remoteScrImg.classList.add('hidden');
+        scrLoading.classList.add('hidden');
+        if (changeScrBtn) changeScrBtn.classList.remove('hidden');
+        if (scrLabel) scrLabel.textContent = '내 화면 공유 중';
+      } else if (share && share.active) {
+        localScrVid.classList.add('hidden');
+        if (changeScrBtn) changeScrBtn.classList.add('hidden');
+        if (scrLabel) scrLabel.textContent = (share.ownerName || '선생님') + ' 화면 공유 중';
+
+        if (share.sessionId && activeViewerScreenSession !== share.sessionId) {
+          startViewerScreenRtc(share.sessionId);
+        }
+
+        if (screenRtcConnected && remoteScrVid.srcObject) {
+          remoteScrVid.classList.remove('hidden');
+          remoteScrImg.classList.add('hidden');
+          scrLoading.classList.add('hidden');
+        } else if (remoteScrImg.getAttribute('src')) {
+          remoteScrVid.classList.add('hidden');
+          remoteScrImg.classList.remove('hidden');
+          scrLoading.classList.add('hidden');
+        } else {
+          remoteScrVid.classList.add('hidden');
+          remoteScrImg.classList.add('hidden');
+          scrLoading.classList.remove('hidden');
+        }
       } else {
-        setIframeSrc('iframe-screen', '', 'screen');
-        guideEl.classList.add('hidden');
+        activeViewerScreenSession = '';
+        cleanupScreenRtc();
+        localScrVid.classList.add('hidden');
+        remoteScrVid.classList.add('hidden');
+        remoteScrImg.classList.add('hidden');
+        remoteScrImg.removeAttribute('src');
+        scrLoading.classList.add('hidden');
+        if (changeScrBtn) changeScrBtn.classList.add('hidden');
       }
 
       applyStageLayoutClass();
@@ -2166,8 +2521,9 @@
       }
 
       isInCall = true;
-      isMicOn = true;
-      isCamOn = true;
+      isMicOn = (devicePrefs.audioDevice !== 'none');
+      isCamOn = (devicePrefs.videoDevice !== 'none');
+      await detectLocalCameraAvailability();
       myStreamId = makeStreamId(currentRole === 'teacher' ? 't' : 's');
       loadedTeacherUrl = '';
       loadedStudentUrl = '';
@@ -2222,7 +2578,6 @@
 
       setIframeSrc('iframe-teacher', '', 'teacher');
       setIframeSrc('iframe-student', '', 'student');
-      setIframeSrc('iframe-screen', '', 'screen');
 
       document.getElementById('entry-card').classList.remove('hidden');
 
@@ -2292,37 +2647,97 @@
       showToast('상대방 소리를 켰습니다.');
     }
 
+    async function startNativeScreenShare() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+        alert('현재 기기에서는 화면 공유를 지원하지 않습니다. PC 크롬 또는 엣지 브라우저에서 이용해 주세요.');
+        return;
+      }
+      var stream = null;
+      try {
+        stream = await navigator.mediaDevices.getDisplayMedia({
+          video: { width: { ideal: 1440 }, height: { ideal: 900 }, frameRate: { ideal: 15, max: 20 } },
+          audio: false
+        });
+      } catch (e) {
+        return;
+      }
+
+      if (localScreenStream) {
+        localScreenStream.getTracks().forEach(function(t) { t.stop(); });
+      }
+      localScreenStream = stream;
+      isLocalSharing = true;
+      myScreenSessionId = 'scr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      currentLayout = 'meet';
+
+      var vTrack = localScreenStream.getVideoTracks()[0];
+      if (vTrack) {
+        vTrack.onended = function() {
+          if (isLocalSharing) stopScreenShare();
+        };
+      }
+
+      var localScrVid = document.getElementById('local-screen-video');
+      localScrVid.srcObject = localScreenStream;
+      localScrVid.play().catch(function() {});
+
+      if (isFirebaseReady && db) {
+        var sRef = roomRef('screenShare');
+        await sRef.set({
+          active: true,
+          sessionId: myScreenSessionId,
+          owner: currentRole,
+          ownerName: getMyName() || '선생님',
+          ts: Date.now()
+        }).catch(function() {});
+        screenDisconnectRef = sRef.onDisconnect();
+        screenDisconnectRef.set({ active: false, sessionId: '' });
+      }
+
+      updateDockButtonsUi();
+      syncAllVideoTiles();
+      startScreenFrameLoop();
+      startTeacherScreenRtc(myScreenSessionId);
+      showToast('화면 공유가 시작되었습니다. 학생 화면에 실시간으로 표시됩니다.');
+    }
+
     function toggleScreenShare() {
       if (!isInCall) {
         alert('먼저 [화상 수업 시작] 버튼을 눌러 수업방에 입장해 주세요.');
         return;
       }
       if (!isLocalSharing) {
-        isLocalSharing = true;
-        myScreenStreamId = makeStreamId('scr');
-        currentLayout = 'meet';
-        if (isFirebaseReady && db) {
-          var sRef = roomRef('screenShare');
-          sRef.set({ active: true, streamId: myScreenStreamId, owner: currentRole, ts: Date.now() }).catch(function() {});
-          screenDisconnectRef = sRef.onDisconnect();
-          screenDisconnectRef.set({ active: false, streamId: '' });
-        }
-        updateDockButtonsUi();
-        syncAllVideoTiles();
-        showToast('화면 공유 창이 열렸습니다. 창 안의 버튼을 눌러 교재 화면을 선택해 주세요.');
+        startNativeScreenShare();
       } else {
         stopScreenShare();
       }
     }
 
+    function switchSharedScreenWindow() {
+      startNativeScreenShare();
+    }
+
     function stopScreenShare() {
+      stopScreenFrameLoop();
+      cleanupScreenRtc();
+      if (localScreenStream) {
+        localScreenStream.getTracks().forEach(function(t) { t.stop(); });
+        localScreenStream = null;
+      }
       isLocalSharing = false;
-      myScreenStreamId = '';
+      myScreenSessionId = '';
+
+      var localScrVid = document.getElementById('local-screen-video');
+      if (localScrVid) {
+        localScrVid.srcObject = null;
+        localScrVid.classList.add('hidden');
+      }
+
       if (screenDisconnectRef) { try { screenDisconnectRef.cancel(); } catch (e) {} screenDisconnectRef = null; }
       if (isFirebaseReady && db) {
-        roomRef('screenShare').set({ active: false, streamId: '' }).catch(function() {});
+        roomRef('screenShare').set({ active: false, sessionId: '' }).catch(function() {});
+        roomRef('screenFrame').remove().catch(function() {});
       }
-      setIframeSrc('iframe-screen', '', 'screen');
       updateDockButtonsUi();
       syncAllVideoTiles();
       showToast('화면 공유를 종료했습니다.');
@@ -2332,12 +2747,16 @@
       if (!isInCall) return alert('먼저 수업에 입장해 주세요.');
       loadedTeacherUrl = '';
       loadedStudentUrl = '';
-      loadedScreenUrl = '';
       setIframeSrc('iframe-teacher', '', 'teacher');
       setIframeSrc('iframe-student', '', 'student');
-      setIframeSrc('iframe-screen', '', 'screen');
       setTimeout(function() {
         publishMyPresence();
+        if (isLocalSharing) {
+          screenForceNextFrame = true;
+        } else if (roomState.screenShare && roomState.screenShare.active && roomState.screenShare.sessionId) {
+          activeViewerScreenSession = '';
+          startViewerScreenRtc(roomState.screenShare.sessionId);
+        }
         syncAllVideoTiles();
         showToast('화상 연결을 새로고침했습니다.');
       }, 250);
@@ -2468,6 +2887,10 @@
       var pRef = roomRef('participants');
       var onP = function(snap) {
         roomState.participants = snap.val() || {};
+        if (isLocalSharing && roomState.participants.student && roomState.participants.student.ts !== lastRemoteScreenStudentTs) {
+          lastRemoteScreenStudentTs = roomState.participants.student.ts;
+          screenForceNextFrame = true;
+        }
         renderParticipantsUi();
         syncAllVideoTiles();
       };
@@ -2476,14 +2899,33 @@
 
       var scRef = roomRef('screenShare');
       var onSc = function(snap) {
-        roomState.screenShare = snap.val() || { active: false, streamId: '' };
-        if (roomState.screenShare.active && roomState.screenShare.streamId && currentLayout !== 'meet') {
+        roomState.screenShare = snap.val() || { active: false, sessionId: '' };
+        if (roomState.screenShare.active && currentLayout !== 'meet') {
           currentLayout = 'meet';
         }
         syncAllVideoTiles();
       };
       scRef.on('value', onSc);
       roomListenersCleanup.push(function() { scRef.off('value', onSc); });
+
+      var sfRef = roomRef('screenFrame');
+      var onSf = function(snap) {
+        if (isLocalSharing) return;
+        var frame = snap.val();
+        var remoteScrImg = document.getElementById('remote-screen-img');
+        var remoteScrVid = document.getElementById('remote-screen-video');
+        var scrLoading = document.getElementById('screen-loading-overlay');
+        if (frame && frame.img && roomState.screenShare && roomState.screenShare.active) {
+          remoteScrImg.src = frame.img;
+          if (!screenRtcConnected) {
+            remoteScrImg.classList.remove('hidden');
+            if (remoteScrVid) remoteScrVid.classList.add('hidden');
+            if (scrLoading) scrLoading.classList.add('hidden');
+          }
+        }
+      };
+      sfRef.on('value', onSf);
+      roomListenersCleanup.push(function() { sfRef.off('value', onSf); });
 
       var recRef = roomRef('recording');
       var onRec = function(snap) {
