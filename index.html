@@ -4,6 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>실시간 화상 과외실 · LIVE STUDIO</title>
+  <!-- 카카오톡 인앱 브라우저 접속 시 즉시 크롬(안드로이드) / 사파리(아이폰·아이패드)로 자동 전환 -->
+  <script>
+    (function () {
+      var ua = navigator.userAgent || '';
+      if (/KAKAOTALK/i.test(ua)) {
+        var targetUrl = window.location.href;
+        try {
+          window.location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(targetUrl);
+        } catch (e) {}
+      }
+    })();
+  </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -198,14 +210,54 @@
 </head>
 <body class="min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-900">
 
-  <!-- 카카오톡 내부 창 감지 안내 -->
+  <!-- 카카오톡 인앱 브라우저 전용 전체 안내 화면 (자동 전환 대기 및 수동 원클릭 열기 지원) -->
+  <div id="kakao-redirect-overlay" class="hidden fixed inset-0 z-[100] bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-5">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center space-y-5">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+        </svg>
+      </div>
+      <div class="space-y-1.5">
+        <h2 id="kakao-overlay-title" class="text-lg font-extrabold text-slate-900">외부 브라우저로 이동 중입니다</h2>
+        <p id="kakao-overlay-desc" class="text-xs sm:text-sm text-slate-500 leading-relaxed">
+          원활한 화상 수업과 화면 공유를 위해<br />
+          <strong class="text-slate-800">크롬(Chrome)</strong> 또는 <strong class="text-slate-800">사파리(Safari)</strong>로 자동 연결합니다.
+        </p>
+      </div>
+
+      <div class="space-y-2.5">
+        <button type="button" id="btn-kakao-primary-open" onclick="openInExternalBrowser('primary')" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-md transition cursor-pointer">
+          크롬 / 사파리로 바로 열기
+        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="openInExternalBrowser('default')" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+            기본 브라우저 열기
+          </button>
+          <button type="button" onclick="copyCurrentPageUrl()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+            주소 복사하기
+          </button>
+        </div>
+      </div>
+
+      <p id="kakao-ios-tip" class="hidden text-[11px] text-slate-400 leading-relaxed bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+        자동으로 열리지 않으면 화면 오른쪽 아래 <strong>공유(또는 ⋮)</strong> 버튼을 눌러 <strong>[Safari로 열기]</strong>를 선택해 주세요.
+      </p>
+
+      <button type="button" onclick="dismissKakaoOverlay()" class="text-xs text-slate-400 hover:text-slate-600 underline underline-offset-2 cursor-pointer">
+        현재 창에서 그대로 보기
+      </button>
+    </div>
+  </div>
+
+  <!-- 카카오톡 내부 창 상단 보조 배너 (오버레이를 닫았을 때만 표시) -->
   <div id="inapp-warning-banner" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-2.5 text-amber-950">
     <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
       <p class="text-xs sm:text-sm font-semibold">
         카카오톡 창에서는 카메라가 제한될 수 있습니다. <strong>크롬</strong> 또는 <strong>사파리</strong>로 열어주세요.
       </p>
       <div class="flex items-center gap-2 shrink-0">
-        <button type="button" id="btn-open-external" onclick="openInExternalBrowser()" class="px-3.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold cursor-pointer">크롬으로 바로 열기</button>
+        <button type="button" id="btn-open-external" onclick="openInExternalBrowser('primary')" class="px-3.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold cursor-pointer">크롬으로 바로 열기</button>
         <button type="button" onclick="document.getElementById('inapp-warning-banner').classList.add('hidden')" class="px-2.5 py-1.5 rounded-lg bg-amber-200/70 text-amber-900 text-xs font-semibold cursor-pointer">닫기</button>
       </div>
     </div>
@@ -313,7 +365,7 @@
         </label>
       </div>
 
-      <!-- 클라이언트 ID 발급 초간단 가이드 (접기/펼치기) -->
+      <!-- 클라이언트 ID 발급 초간단 가이드 -->
       <details class="rounded-xl bg-slate-50 border border-slate-200/90 p-3 text-xs text-slate-600">
         <summary class="font-bold text-slate-800 cursor-pointer select-none">클라이언트 ID 만드는 법 보기 (최초 1회 · 약 2분)</summary>
         <ol class="list-decimal pl-4 mt-2.5 space-y-1.5 leading-relaxed">
@@ -351,7 +403,6 @@
         <button type="button" onclick="closeRecordGuideModal()" title="닫기" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-600 cursor-pointer">닫기</button>
       </div>
 
-      <!-- 현재 저장 위치 표시 배너 -->
       <div id="rec-modal-dest-box" class="rounded-xl p-3 text-xs font-semibold flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 text-amber-900">
         <span id="rec-modal-dest-text">구글 드라이브 미연결 상태 (연결 시 드라이브 자동 저장)</span>
         <button type="button" onclick="closeRecordGuideModal(); openDriveConfigModal();" class="px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-amber-950 text-[11px] font-bold hover:bg-amber-100 cursor-pointer shrink-0">드라이브 연결</button>
@@ -877,26 +928,72 @@
       window.location.reload();
     }
 
-    /* ---------- 카카오톡 인앱 브라우저 감지 ---------- */
+    /* ---------- 카카오톡 인앱 브라우저 감지 & 크롬/사파리 즉시 열기 ---------- */
     function checkInAppBrowser() {
       var ua = navigator.userAgent || '';
       if (/KAKAOTALK/i.test(ua)) {
-        document.getElementById('inapp-warning-banner').classList.remove('hidden');
-        if (/iPhone|iPad|iPod/i.test(ua)) {
-          document.getElementById('btn-open-external').textContent = '사파리로 여는 법';
+        var isIOS = /iPhone|iPad|iPod/i.test(ua);
+        var overlay = document.getElementById('kakao-redirect-overlay');
+        var titleEl = document.getElementById('kakao-overlay-title');
+        var primaryBtn = document.getElementById('btn-kakao-primary-open');
+        var bannerBtn = document.getElementById('btn-open-external');
+        var iosTip = document.getElementById('kakao-ios-tip');
+
+        if (isIOS) {
+          if (titleEl) titleEl.textContent = '사파리(Safari)로 이동 중입니다';
+          if (primaryBtn) primaryBtn.textContent = '사파리로 바로 열기';
+          if (bannerBtn) bannerBtn.textContent = '사파리로 바로 열기';
+          if (iosTip) iosTip.classList.remove('hidden');
+        } else {
+          if (titleEl) titleEl.textContent = '크롬(Chrome)으로 이동 중입니다';
+          if (primaryBtn) primaryBtn.textContent = '크롬으로 바로 열기';
+          if (bannerBtn) bannerBtn.textContent = '크롬으로 바로 열기';
         }
+
+        if (overlay) overlay.classList.remove('hidden');
       }
     }
 
-    function openInExternalBrowser() {
+    function openInExternalBrowser(mode) {
       var ua = navigator.userAgent || '';
       var url = window.location.href;
-      if (/Android/i.test(ua)) {
-        var noProto = url.replace(/^https?:\/\//i, '');
-        window.location.href = 'intent://' + noProto + '#Intent;scheme=https;package=com.android.chrome;end';
-      } else {
-        alert('화면 아래 또는 오른쪽 위 메뉴(⋮ 또는 공유 버튼)를 눌러 [Safari로 열기]를 선택해 주세요.');
+      var encoded = encodeURIComponent(url);
+
+      if (mode === 'default') {
+        window.location.href = 'kakaotalk://web/openExternal?url=' + encoded;
+        return;
       }
+
+      if (/Android/i.test(ua)) {
+        /* 안드로이드: Chrome 앱으로 직접 실행 (크롬 미설치 시 기본 외부 브라우저로 폴백) */
+        var noProto = url.replace(/^https?:\/\//i, '');
+        var scheme = /^http:/i.test(url) ? 'http' : 'https';
+        window.location.href = 'intent://' + noProto +
+          '#Intent;scheme=' + scheme +
+          ';package=com.android.chrome' +
+          ';S.browser_fallback_url=' + encoded + ';end';
+      } else {
+        /* 아이폰·아이패드: 카카오톡 공식 외부 브라우저(Safari) 호출 스킴 실행 */
+        window.location.href = 'kakaotalk://web/openExternal?url=' + encoded;
+      }
+    }
+
+    function copyCurrentPageUrl() {
+      var url = window.location.href;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(function() {
+          alert('주소가 복사되었습니다! 크롬 또는 사파리 주소창에 붙여넣기 해주세요.');
+        }).catch(function() {
+          prompt('아래 주소를 복사해 크롬 또는 사파리에 붙여넣으세요:', url);
+        });
+      } else {
+        prompt('아래 주소를 복사해 크롬 또는 사파리에 붙여넣으세요:', url);
+      }
+    }
+
+    function dismissKakaoOverlay() {
+      document.getElementById('kakao-redirect-overlay').classList.add('hidden');
+      document.getElementById('inapp-warning-banner').classList.remove('hidden');
     }
 
     /* ---------- 유틸리티 ---------- */
@@ -1033,7 +1130,6 @@
         }
       }
 
-      /* 녹화 시작 모달 내 저장 위치 안내 동기화 */
       var destBox = document.getElementById('rec-modal-dest-box');
       var destText = document.getElementById('rec-modal-dest-text');
       var step3 = document.getElementById('rec-modal-step3');
@@ -1415,7 +1511,6 @@
       }
 
       var mimeType = getBestRecorderMimeType();
-      /* 과외 화면/교재에 최적화된 1.2Mbps (선명하면서 구글 드라이브 업로드 속도는 2배 빠르게) */
       var options = mimeType ? { mimeType: mimeType, videoBitsPerSecond: 1200000 } : {};
       recordedChunks = [];
 
@@ -1464,7 +1559,7 @@
             sizeText: formatFileSize(blob.size),
             durationText: formatMinSec(finalDuration),
             savedAt: formatAmPmShort(new Date()),
-            uploadState: 'idle', // 'idle' | 'uploading' | 'done' | 'error'
+            uploadState: 'idle',
             uploadProgress: 0,
             uploadError: '',
             driveFileId: '',
@@ -1476,7 +1571,6 @@
           var recSec = document.getElementById('recordings-section');
           if (recSec) recSec.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
-          /* 구글 드라이브 연결 시 -> 내 컴퓨터 다운로드 없이 바로 구글 드라이브로 업로드 */
           if (isDriveConnected()) {
             uploadRecordingById(recObj.id);
           } else {
@@ -2267,7 +2361,7 @@
     /* ---------- 카카오톡 초대 링크 1개 복사 ---------- */
     function copySingleKakaoInvite() {
       var joinUrl = window.location.origin + window.location.pathname + '?room=' + encodeURIComponent(currentRoomId);
-      var msg = '[화상 과외 수업 입장]\n아래 링크를 눌러 이름만 적으면 선생님과 바로 연결됩니다.\n\n' + joinUrl;
+      var msg = '[화상 과외 수업 입장]\n아래 링크를 누르면 크롬/사파리로 바로 열립니다.\n\n' + joinUrl;
       var statusEl = document.getElementById('teacher-copy-status');
 
       if (navigator.clipboard && navigator.clipboard.writeText) {
