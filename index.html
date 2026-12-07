@@ -3,3453 +3,418 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>실시간 화상 과외실</title>
-  <!-- 카카오톡 인앱 브라우저 접속 시 즉시 크롬(안드로이드) / 사파리(아이폰·아이패드)로 자동 전환 -->
-  <script>
-    (function () {
-      var ua = navigator.userAgent || '';
-      if (/KAKAOTALK/i.test(ua)) {
-        var targetUrl = window.location.href;
-        try {
-          window.location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(targetUrl);
-        } catch (e) {}
-      }
-    })();
-  </script>
+  <title>수능애 통합 교육 포털 · 내신수능교육 1번지</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
-    :root { color-scheme: light; }
     body {
       font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
-      background-color: #F8FAFC;
+      background-color: #F4F6FB;
       color: #0F172A;
-      -webkit-font-smoothing: antialiased;
-    }
-    .studio-surface {
-      background: #111318;
-      box-shadow: 0 24px 48px -18px rgba(15, 23, 42, 0.28), 0 4px 12px -2px rgba(15, 23, 42, 0.12);
-    }
-    .clean-card {
-      background: #FFFFFF;
-      border: 1px solid rgba(226, 232, 240, 0.85);
-      box-shadow: 0 4px 20px -6px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.03);
-    }
-    .glass-nav {
-      background: rgba(255, 255, 255, 0.88);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-    }
-    .meet-dock-btn {
-      transition: transform 0.14s ease, background-color 0.16s ease, box-shadow 0.16s ease;
-    }
-    .meet-dock-btn:active {
-      transform: scale(0.95);
-    }
-    @keyframes soft-pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(0.9); }
-    }
-    .dot-pulse { animation: soft-pulse 1.8s ease-in-out infinite; }
-    #whiteboard-canvas { touch-action: none; }
-
-    /* 구글 미트형 3타일 반응형 레이아웃 */
-    .stage-grid-meet {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 12px;
-      height: 520px;
-    }
-    @media (min-width: 768px) {
-      .stage-grid-meet {
-        grid-template-columns: 1fr 250px;
-        grid-template-rows: 1fr 1fr;
-        height: 580px;
-      }
-      .stage-grid-meet.mode-normal .tile-teacher {
-        grid-column: 1 / 2;
-        grid-row: 1 / 3;
-      }
-      .stage-grid-meet.mode-normal .tile-student {
-        grid-column: 2 / 3;
-        grid-row: 1 / 2;
-      }
-      .stage-grid-meet.mode-normal .tile-screen {
-        display: none;
-      }
-
-      .stage-grid-meet.mode-share .tile-screen {
-        display: flex;
-        grid-column: 1 / 2;
-        grid-row: 1 / 3;
-      }
-      .stage-grid-meet.mode-share .tile-teacher {
-        grid-column: 2 / 3;
-        grid-row: 1 / 2;
-      }
-      .stage-grid-meet.mode-share .tile-student {
-        grid-column: 2 / 3;
-        grid-row: 2 / 3;
-      }
-
-      .stage-grid-meet.mode-student-focus .tile-student {
-        grid-column: 1 / 2;
-        grid-row: 1 / 3;
-      }
-      .stage-grid-meet.mode-student-focus .tile-teacher {
-        grid-column: 2 / 3;
-        grid-row: 1 / 2;
-      }
-      .stage-grid-meet.mode-student-focus .tile-screen {
-        display: none;
-      }
-
-      .stage-grid-meet.mode-split {
-        grid-template-columns: 1fr 1fr;
-        grid-template-rows: 1fr;
-      }
-      .stage-grid-meet.mode-split .tile-teacher {
-        grid-column: 1 / 2;
-        grid-row: 1 / 2;
-      }
-      .stage-grid-meet.mode-split .tile-student {
-        grid-column: 2 / 3;
-        grid-row: 1 / 2;
-      }
-      .stage-grid-meet.mode-split .tile-screen {
-        display: none;
-      }
-    }
-
-    @media (max-width: 767px) {
-      .stage-grid-meet {
-        position: relative;
-        display: block;
-        height: 460px;
-      }
-      .stage-grid-meet.mode-normal .tile-teacher {
-        position: absolute;
-        inset: 0;
-        z-index: 10;
-      }
-      .stage-grid-meet.mode-normal .tile-student {
-        position: absolute;
-        right: 10px;
-        bottom: 10px;
-        width: 118px;
-        height: 158px;
-        z-index: 25;
-        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
-      }
-      .stage-grid-meet.mode-normal .tile-screen {
-        display: none;
-      }
-
-      .stage-grid-meet.mode-share .tile-screen {
-        display: flex;
-        position: absolute;
-        inset: 0;
-        z-index: 10;
-      }
-      .stage-grid-meet.mode-share .tile-teacher {
-        position: absolute;
-        right: 10px;
-        top: 10px;
-        width: 110px;
-        height: 82px;
-        z-index: 25;
-        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
-      }
-      .stage-grid-meet.mode-share .tile-student {
-        position: absolute;
-        right: 10px;
-        bottom: 10px;
-        width: 100px;
-        height: 132px;
-        z-index: 25;
-        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
-      }
-
-      .stage-grid-meet.mode-student-focus .tile-student {
-        position: absolute;
-        inset: 0;
-        z-index: 10;
-      }
-      .stage-grid-meet.mode-student-focus .tile-teacher {
-        position: absolute;
-        right: 10px;
-        bottom: 10px;
-        width: 120px;
-        height: 92px;
-        z-index: 25;
-      }
-      .stage-grid-meet.mode-student-focus .tile-screen {
-        display: none;
-      }
-
-      .stage-grid-meet.mode-split {
-        display: grid;
-        grid-template-columns: 1fr;
-        grid-template-rows: 1fr 1fr;
-        height: 520px;
-      }
-      .stage-grid-meet.mode-split .tile-teacher,
-      .stage-grid-meet.mode-split .tile-student {
-        position: relative;
-        width: 100%;
-        height: 100%;
-      }
-      .stage-grid-meet.mode-split .tile-screen {
-        display: none;
-      }
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-900">
-
-  <!-- 카카오톡 인앱 브라우저 전용 전체 안내 화면 (자동 전환 대기 및 수동 원클릭 열기 지원) -->
-  <div id="kakao-redirect-overlay" class="hidden fixed inset-0 z-[100] bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-5">
-    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center space-y-5">
-      <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
-        </svg>
+<body class="min-h-screen flex flex-col">
+  <!-- 상단 헤더 -->
+  <header class="bg-[#0F172A] text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-indigo-600 flex items-center justify-center font-black text-xs text-white border border-indigo-400 shrink-0">
+          수능애
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="location.reload()" title="클릭하면 새로고침됩니다" class="text-base sm:text-lg font-extrabold tracking-tight hover:text-indigo-300 transition cursor-pointer text-left">
+              수능애 통합 교육 포털
+            </button>
+            <span class="text-[11px] font-bold text-indigo-300">내신수능교육 1번지</span>
+          </div>
+          <p class="text-[11px] text-slate-300">기출변형 · 문제은행 · 화상과외 · 자기주도 · 정시/수시 분석 원스톱 연결</p>
+        </div>
       </div>
-      <div class="space-y-1.5">
-        <h2 id="kakao-overlay-title" class="text-lg font-extrabold text-slate-900">외부 브라우저로 이동 중입니다</h2>
-        <p id="kakao-overlay-desc" class="text-xs sm:text-sm text-slate-500 leading-relaxed">
-          원활한 화상 수업과 화면 공유를 위해<br />
-          <strong class="text-slate-800">크롬(Chrome)</strong> 또는 <strong class="text-slate-800">사파리(Safari)</strong>로 자동 연결합니다.
-        </p>
-      </div>
 
-      <div class="space-y-2.5">
-        <button type="button" id="btn-kakao-primary-open" onclick="openInExternalBrowser('primary')" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-md transition cursor-pointer">
-          크롬 / 사파리로 바로 열기
+      <div class="flex items-center gap-2">
+        <a id="header-main-link" href="https://jymain.vercel.app/" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold transition">
+          🏠 메인화면
+        </a>
+        <a href="https://open.kakao.com" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition">
+          카톡 상담 (ID: 두 공부)
+        </a>
+        <button type="button" onclick="openAdminGate()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-900 text-xs font-extrabold transition cursor-pointer">
+          링크·비번 편집
         </button>
-        <div class="grid grid-cols-2 gap-2">
-          <button type="button" onclick="openInExternalBrowser('default')" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
-            기본 브라우저 열기
-          </button>
-          <button type="button" onclick="copyCurrentPageUrl()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
-            주소 복사하기
-          </button>
-        </div>
-      </div>
-
-      <p id="kakao-ios-tip" class="hidden text-[11px] text-slate-400 leading-relaxed bg-slate-50 rounded-xl p-2.5 border border-slate-100">
-        자동으로 열리지 않으면 화면 오른쪽 아래 <strong>공유(또는 ⋮)</strong> 버튼을 눌러 <strong>[Safari로 열기]</strong>를 선택해 주세요.
-      </p>
-
-      <button type="button" onclick="dismissKakaoOverlay()" class="text-xs text-slate-400 hover:text-slate-600 underline underline-offset-2 cursor-pointer">
-        현재 창에서 그대로 보기
-      </button>
-    </div>
-  </div>
-
-  <!-- 카카오톡 내부 창 상단 보조 배너 (오버레이를 닫았을 때만 표시) -->
-  <div id="inapp-warning-banner" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-2.5 text-amber-950">
-    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
-      <p class="text-xs sm:text-sm font-semibold">
-        카카오톡 창에서는 카메라가 제한될 수 있습니다. <strong>크롬</strong> 또는 <strong>사파리</strong>로 열어주세요.
-      </p>
-      <div class="flex items-center gap-2 shrink-0">
-        <button type="button" id="btn-open-external" onclick="openInExternalBrowser('primary')" class="px-3.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold cursor-pointer">크롬으로 바로 열기</button>
-        <button type="button" onclick="document.getElementById('inapp-warning-banner').classList.add('hidden')" class="px-2.5 py-1.5 rounded-lg bg-amber-200/70 text-amber-900 text-xs font-semibold cursor-pointer">닫기</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 미니멀 상단 네비게이션 -->
-  <header class="sticky top-0 z-40 glass-nav border-b border-slate-200/70">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
-      <!-- 좌측 상단: 클릭 시 새로고침 -->
-      <button type="button" onclick="refreshPage()" title="클릭하면 화면이 새로고침됩니다" class="group flex items-center gap-2.5 min-w-0 text-left rounded-xl px-1.5 py-1 -ml-1.5 hover:bg-slate-100/80 active:scale-[0.98] transition cursor-pointer">
-        <div class="w-8 h-8 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm shrink-0 group-hover:bg-indigo-700 transition">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5l4.72-4.72a.75.75 0 011.28.53v11.38a.75.75 0 01-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 002.25-2.25v-9a2.25 2.25 0 00-2.25-2.25h-9A2.25 2.25 0 002.25 7.5v9a2.25 2.25 0 002.25 2.25z" />
-          </svg>
-        </div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-1.5">
-            <h1 class="text-sm sm:text-[15px] font-bold tracking-tight text-slate-900 group-hover:text-indigo-700 truncate transition">실시간 화상 과외실</h1>
-            <svg class="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-600 group-hover:rotate-180 transition duration-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
-            </svg>
-            <span id="header-room-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600">방: main</span>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <span id="sync-status-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span>
-            <p id="sync-status-text" class="text-[11px] text-slate-500 font-medium truncate">연결 준비 중</p>
-          </div>
-        </div>
-      </button>
-
-      <div class="flex items-center gap-3 shrink-0">
-        <span id="live-clock" class="hidden md:inline-block text-xs font-medium text-slate-400 tabular-nums">오전 00:00:00</span>
-        <div class="flex items-center p-0.5 rounded-xl bg-slate-100 border border-slate-200/70">
-          <button type="button" id="tab-student-btn" onclick="switchRole('student')" title="학생 화면으로 전환" class="px-3.5 py-1.5 rounded-[10px] text-xs font-bold bg-white text-slate-900 shadow-xs transition cursor-pointer">
-            학생
-          </button>
-          <button type="button" id="tab-teacher-btn" onclick="toggleTeacherAuthBar()" title="선생님 전용 화면 로그인" class="px-3.5 py-1.5 rounded-[10px] text-xs font-semibold text-slate-500 hover:text-slate-900 transition flex items-center gap-1 cursor-pointer">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
-            </svg>
-            <span>선생님</span>
-          </button>
-        </div>
       </div>
     </div>
 
-    <!-- 선생님 비밀번호 인증 바 (최대 30자리) -->
-    <div id="teacher-auth-bar" class="hidden bg-slate-50 border-t border-slate-200/80 px-4 py-2.5">
-      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-end gap-2">
-        <span class="text-xs font-semibold text-slate-600">선생님 비밀번호 (최대 30자리)</span>
-        <div class="relative flex items-center">
-          <input id="pin-input" type="password" maxlength="30" placeholder="비밀번호 입력" onkeydown="if(event.key==='Enter') verifyTeacherPin()" class="w-56 sm:w-68 rounded-xl border border-slate-300 bg-white pl-3 pr-9 py-1.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
-          <button type="button" id="pin-eye-btn" onclick="togglePinVisibility()" title="비밀번호 보기 또는 숨기기" class="absolute right-2.5 text-slate-400 hover:text-slate-700 text-xs font-semibold cursor-pointer">보기</button>
-        </div>
-        <button type="button" onclick="verifyTeacherPin()" class="px-4 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 cursor-pointer">확인</button>
-        <button type="button" onclick="toggleTeacherAuthBar(false)" class="px-3 py-1.5 rounded-xl bg-white text-slate-600 border border-slate-200 text-xs font-semibold hover:bg-slate-100 cursor-pointer">취소</button>
+    <!-- 상단 빠른 이동 바 -->
+    <div class="bg-[#1E293B] border-t border-slate-700/80 px-4 sm:px-6 py-2.5 overflow-x-auto">
+      <div class="max-w-7xl mx-auto flex items-center gap-2">
+        <a id="bar-main-link" href="https://jymain.vercel.app/" target="_blank" rel="noopener noreferrer" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-extrabold text-white whitespace-nowrap transition">🏠 메인화면</a>
+        <button type="button" onclick="requestServiceAccess('univ')" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-indigo-600 text-xs font-bold text-slate-100 whitespace-nowrap transition cursor-pointer">🔒 수능등급별 대학분석</button>
+        <button type="button" onclick="requestServiceAccess('susi')" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-emerald-600 text-xs font-bold text-slate-100 whitespace-nowrap transition cursor-pointer">🔒 수시 등급별 대학분석</button>
+        <button type="button" onclick="requestServiceAccess('live')" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-indigo-600 text-xs font-bold text-slate-100 whitespace-nowrap transition cursor-pointer">🔒 실시간 화상과외</button>
+        <button type="button" onclick="requestServiceAccess('camp')" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-indigo-600 text-xs font-bold text-slate-100 whitespace-nowrap transition cursor-pointer">🔒 자기주도학습 캠프</button>
+        <button type="button" onclick="requestServiceAccess('past')" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-indigo-600 text-xs font-bold text-slate-100 whitespace-nowrap transition cursor-pointer">🔒 내신대비 기출변형</button>
+        <button type="button" onclick="requestServiceAccess('bank')" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-indigo-600 text-xs font-bold text-slate-100 whitespace-nowrap transition cursor-pointer">🔒 수능애 문제은행</button>
       </div>
     </div>
   </header>
 
-  <!-- 알림 토스트 -->
-  <div id="toast-container" class="fixed top-16 right-4 z-50 space-y-2 pointer-events-none"></div>
-
-  <!-- 구글 드라이브 자동 저장 연동 모달 -->
-  <div id="drive-config-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this) closeDriveConfigModal()">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
-      <div class="flex items-start justify-between gap-3">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15a4.5 4.5 0 004.5 4.5H18a3.75 3.75 0 001.332-7.257 3 3 0 00-3.758-3.848 5.25 5.25 0 00-10.233 2.33A4.502 4.502 0 002.25 15z" />
-            </svg>
-          </div>
-          <div>
-            <h3 class="text-base font-bold text-slate-900">구글 드라이브 자동 저장 설정</h3>
-            <p class="text-xs text-slate-500">녹화 종료 시 내 컴퓨터 대신 구글 드라이브로 바로 업로드됩니다</p>
-          </div>
-        </div>
-        <button type="button" onclick="closeDriveConfigModal()" title="닫기" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-600 cursor-pointer">닫기</button>
+  <!-- 메인 본문 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
+    <!-- 메인화면 배너 -->
+    <section class="rounded-3xl bg-white border border-indigo-200 p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="space-y-1">
+        <span class="inline-block px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-extrabold">포털 메인화면</span>
+        <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">수능애 메인화면 바로가기</h2>
+        <p id="main-url-label" class="text-xs font-semibold text-indigo-600">● https://jymain.vercel.app/</p>
       </div>
+      <a id="banner-main-link" href="https://jymain.vercel.app/" target="_blank" rel="noopener noreferrer" class="py-3 px-5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold whitespace-nowrap transition text-center">
+        메인화면 열기 →
+      </a>
+    </section>
 
-      <!-- 현재 연결 상태 박스 -->
-      <div id="drive-modal-status-box" class="rounded-xl bg-slate-50 border border-slate-200 p-3 flex items-center justify-between gap-2 text-xs">
-        <div class="flex items-center gap-2">
-          <span id="drive-modal-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0"></span>
-          <span id="drive-modal-status-text" class="font-semibold text-slate-700">구글 드라이브가 아직 연결되지 않았습니다.</span>
-        </div>
-        <button type="button" id="btn-drive-disconnect" onclick="disconnectGoogleDrive()" class="hidden px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-rose-600 font-semibold hover:bg-rose-50 cursor-pointer shrink-0">연결 해제</button>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">전체 서비스 바로가기</h2>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">각 카드를 누른 뒤 선생님께 안내받은 개별 비밀번호를 입력하면 해당 서비스가 열립니다.</p>
       </div>
-
-      <div class="space-y-3">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">1. Google OAuth 클라이언트 ID (최초 1회만 입력)</label>
-          <input id="drive-client-id-input" type="text" placeholder="예: 706705932503-xxxxxxxx.apps.googleusercontent.com" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:border-indigo-500" />
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">2. 구글 드라이브 저장 폴더 이름</label>
-          <input id="drive-folder-name-input" type="text" value="화상과외 녹화영상" placeholder="화상과외 녹화영상" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:border-indigo-500" />
-        </div>
-
-        <label class="flex items-center gap-2.5 p-3 rounded-xl bg-indigo-50/70 border border-indigo-100 cursor-pointer">
-          <input id="drive-only-checkbox" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded" />
-          <span class="text-xs font-semibold text-indigo-950">내 컴퓨터(다운로드 폴더)에 저장하지 않고 구글 드라이브로만 바로 저장</span>
-        </label>
-      </div>
-
-      <!-- 클라이언트 ID 발급 초간단 가이드 -->
-      <details class="rounded-xl bg-slate-50 border border-slate-200/90 p-3 text-xs text-slate-600">
-        <summary class="font-bold text-slate-800 cursor-pointer select-none">클라이언트 ID 만드는 법 보기 (최초 1회 · 약 2분)</summary>
-        <ol class="list-decimal pl-4 mt-2.5 space-y-1.5 leading-relaxed">
-          <li><strong>Google Cloud Console</strong> 접속 후 기존 프로젝트(<code>selfstudy-e20c2</code>)를 선택합니다.</li>
-          <li><strong>API 및 서비스 → 라이브러리</strong>에서 <strong>Google Drive API</strong>를 검색해 <strong>사용</strong>을 누릅니다.</li>
-          <li><strong>사용자 인증 정보 → + 사용자 인증 정보 만들기 → OAuth 클라이언트 ID → 웹 애플리케이션</strong>을 선택합니다.</li>
-          <li><strong>승인된 자바스크립트 원본</strong>에 아래 주소를 복사해 넣고 만들기를 누른 뒤, 발급된 <code>...apps.googleusercontent.com</code> 주소를 위 칸에 붙여넣습니다.</li>
-        </ol>
-        <div class="mt-2 flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg p-1.5">
-          <code id="drive-origin-display" class="flex-1 text-[11px] font-bold text-indigo-700 truncate px-1">https://jystudy.vercel.app</code>
-          <button type="button" onclick="copyCurrentOrigin()" class="px-2.5 py-1 rounded-md bg-slate-900 text-white text-[11px] font-bold cursor-pointer shrink-0">주소 복사</button>
-        </div>
-      </details>
-
-      <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
-        <button type="button" onclick="saveDriveSettingsOnly()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">설정만 저장</button>
-        <button type="button" onclick="saveAndConnectGoogleDrive()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm cursor-pointer">저장 후 구글 계정 연결</button>
-      </div>
+      <span class="px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-600 shadow-xs">
+        총 6개 서비스 개별 비번 보호 중
+      </span>
     </div>
-  </div>
 
-  <!-- 수업 녹화 시작 안내 모달 -->
-  <div id="record-guide-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this) closeRecordGuideModal()">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
-      <div class="flex items-start justify-between gap-3">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-            <span class="w-3 h-3 rounded-full bg-rose-600 dot-pulse"></span>
-          </div>
-          <div>
-            <h3 class="text-base font-bold text-slate-900">수업 녹화 시작 안내</h3>
-            <p class="text-xs text-slate-500">선생님과 학생 목소리가 모두 녹음됩니다</p>
-          </div>
-        </div>
-        <button type="button" onclick="closeRecordGuideModal()" title="닫기" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-600 cursor-pointer">닫기</button>
-      </div>
-
-      <div id="rec-modal-dest-box" class="rounded-xl p-3 text-xs font-semibold flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 text-amber-900">
-        <span id="rec-modal-dest-text">구글 드라이브 미연결 상태 (연결 시 드라이브 자동 저장)</span>
-        <button type="button" onclick="closeRecordGuideModal(); openDriveConfigModal();" class="px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-amber-950 text-[11px] font-bold hover:bg-amber-100 cursor-pointer shrink-0">드라이브 연결</button>
-      </div>
-
-      <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-2 text-xs sm:text-[13px] text-slate-700 leading-relaxed">
-        <p><strong class="text-slate-900">1.</strong> 이어서 뜨는 창에서 <strong>[실시간 화상 과외실] 탭</strong>(또는 전체 화면)을 선택하세요.</p>
-        <p><strong class="text-slate-900">2.</strong> 창 아래쪽의 <strong class="text-indigo-600">'탭 오디오도 공유'</strong> 스위치를 켜야 학생 목소리까지 함께 녹음됩니다.</p>
-        <p id="rec-modal-step3"><strong class="text-slate-900">3.</strong> 녹화를 중지하면 영상이 자동으로 저장됩니다.</p>
-      </div>
-
-      <div class="flex items-center justify-end gap-2 pt-1">
-        <button type="button" onclick="closeRecordGuideModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">취소</button>
-        <button type="button" onclick="startClassRecording()" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold shadow-sm cursor-pointer">녹화 시작하기</button>
-      </div>
-    </div>
-  </div>
-
-
-  <!-- 100% 한글 장치 설정 모달 (카메라 · 마이크 · 스피커) -->
-  <div id="device-settings-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this) closeDeviceSettingsModal()">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
-      <div class="flex items-start justify-between gap-3">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M10.343 3.94c.09-.542.56-.94 1.11-.94h1.093c.55 0 1.02.398 1.11.94l.149.894c.07.424.384.764.78.93.398.164.855.142 1.205-.108l.737-.527a1.125 1.125 0 011.45.12l.773.774c.39.389.44 1.002.12 1.45l-.527.737c-.25.35-.272.806-.107 1.204.165.397.505.71.93.78l.893.15c.543.09.94.56.94 1.109v1.094c0 .55-.397 1.02-.94 1.11l-.893.149c-.425.07-.765.383-.93.78-.165.398-.143.854.107 1.204l.527.738c.32.447.269 1.06-.12 1.45l-.774.773a1.125 1.125 0 01-1.449.12l-.738-.527c-.35-.25-.806-.272-1.203-.107-.397.165-.71.505-.781.929l-.149.894c-.09.542-.56.94-1.11.94h-1.094c-.55 0-1.019-.398-1.11-.94l-.148-.894c-.071-.424-.384-.764-.781-.93-.398-.164-.854-.142-1.204.108l-.738.527c-.447.32-1.06.269-1.45-.12l-.773-.774a1.125 1.125 0 01-.12-1.45l.527-.737c.25-.35.273-.806.108-1.204-.165-.397-.505-.71-.93-.78l-.894-.15c-.542-.09-.94-.56-.94-1.109v-1.094c0-.55.398-1.02.94-1.11l.894-.149c.424-.07.765-.383.93-.78.165-.398.143-.854-.107-1.204l-.527-.738a1.125 1.125 0 01.12-1.45l.773-.773a1.125 1.125 0 011.45-.12l.737.527c.35.25.807.272 1.204.107.397-.165.71-.505.78-.929l.15-.894z" />
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-          </div>
-          <div>
-            <h3 class="text-base font-bold text-slate-900">카메라 · 마이크 · 스피커 설정</h3>
-            <p class="text-xs text-slate-500">수업에 사용할 장치를 한글로 간편하게 선택하세요</p>
-          </div>
-        </div>
-        <button type="button" onclick="closeDeviceSettingsModal()" title="설정 닫기" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-600 cursor-pointer">설정 닫기</button>
-      </div>
-
-      <div class="space-y-3.5">
-        <!-- 카메라 선택 -->
-        <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 space-y-1.5">
+    <!-- 6개 서비스 카드 그리드 -->
+    <section id="service-cards-grid" class="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <!-- 01 수능등급별 대학분석 -->
+      <div class="rounded-3xl bg-white border border-slate-200 p-6 shadow-sm flex flex-col justify-between gap-5">
+        <div class="space-y-3">
           <div class="flex items-center justify-between">
-            <label for="select-video-source" class="text-xs font-bold text-slate-700">카메라 (비디오 입력)</label>
-            <button type="button" onclick="loadMediaDeviceList(true)" title="연결된 장치 목록 새로고침" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer">목록 새로고침</button>
+            <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-[11px] font-extrabold">정시 합격 예측</span>
+            <span class="text-[11px] font-semibold text-slate-400">01 · 가·나·다군 포트폴리오</span>
           </div>
-          <select id="select-video-source" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:border-indigo-500">
-            <option value="default">기본 카메라 자동 선택</option>
-            <option value="none">카메라 사용 안 함</option>
-          </select>
+          <h3 class="text-xl font-extrabold text-slate-900">수능등급별 대학분석</h3>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">국·수·영·탐 등급을 입력하면 지원 가능한 전국 주요 대학(의·치·한·수·약·교대 포함)을 가·나·다군 및 전략별로 분류합니다.</p>
         </div>
-
-        <!-- 마이크 선택 -->
-        <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 space-y-1.5">
-          <label for="select-audio-source" class="block text-xs font-bold text-slate-700">마이크 (오디오 입력)</label>
-          <select id="select-audio-source" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:border-indigo-500">
-            <option value="default">기본 마이크 자동 선택</option>
-            <option value="none">마이크 사용 안 함</option>
-          </select>
-        </div>
-
-        <!-- 스피커 출력 선택 + 소리 테스트 -->
-        <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 space-y-1.5">
-          <div class="flex items-center justify-between gap-2">
-            <label for="select-audio-output" class="text-xs font-bold text-slate-700">스피커 (오디오 출력)</label>
-            <button type="button" onclick="playSpeakerTestTone()" title="선택한 스피커로 테스트 알림음을 재생합니다" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-indigo-50 hover:border-indigo-300 text-slate-800 text-[11px] font-bold cursor-pointer">소리 테스트</button>
-          </div>
-          <select id="select-audio-output" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:border-indigo-500">
-            <option value="default">기본 스피커 (스피커 1)</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="flex items-center justify-end gap-2 pt-1">
-        <button type="button" onclick="closeDeviceSettingsModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">설정 닫기</button>
-        <button type="button" onclick="applyDeviceSettings()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm cursor-pointer">적용하기</button>
-      </div>
-    </div>
-  </div>
-
-  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-5 space-y-5">
-
-    <!-- ==================== 깔끔한 입장 / 수업 제어 바 ==================== -->
-    <section id="entry-card" class="clean-card rounded-2xl p-4 sm:p-5">
-
-      <!-- 학생 입장 바 -->
-      <div id="student-entry-panel" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="space-y-0.5">
-          <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 dot-pulse"></span>
-            <h2 class="text-sm sm:text-base font-bold text-slate-900">화상 과외 수업 입장</h2>
-          </div>
-          <p id="stu-teacher-waiting-pill" class="text-xs text-slate-500 font-medium">선생님 접속 상태를 확인하고 있습니다...</p>
-        </div>
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:min-w-[340px]">
-          <input id="stu-name-input" type="text" placeholder="학생 이름을 입력하세요" onkeydown="if(event.key==='Enter') enterVideoRoom()" class="flex-1 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition" />
-          <button type="button" onclick="enterVideoRoom()" title="이름을 입력하고 화상 수업에 입장합니다" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition cursor-pointer shrink-0">
-            수업 입장하기
+        <div class="space-y-2.5 pt-2 border-t border-slate-100">
+          <p id="url-label-univ" class="text-xs font-semibold text-blue-600 truncate">● https://go-university.vercel.app</p>
+          <button type="button" onclick="requestServiceAccess('univ')" class="w-full py-3.5 px-4 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-extrabold transition cursor-pointer">
+            🔒 정시 대학 분석기 열기 →
           </button>
         </div>
       </div>
 
-      <!-- 선생님 관리 & 시작 바 -->
-      <div id="teacher-entry-panel" class="hidden flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="flex items-center bg-slate-50 border border-slate-200 rounded-xl p-1">
-            <span class="text-[11px] font-semibold text-slate-400 pl-2 pr-1">방</span>
-            <input id="teacher-room-input" type="text" value="main" placeholder="방이름" class="w-20 sm:w-24 bg-transparent text-xs font-bold text-slate-800 px-1 py-1 focus:outline-none" />
-            <button type="button" onclick="applyTeacherRoomCode()" title="입력한 방 코드로 이동합니다" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer">이동</button>
+      <!-- 02 수시 등급별 대학분석 -->
+      <div class="rounded-3xl bg-white border border-slate-200 p-6 shadow-sm flex flex-col justify-between gap-5">
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-extrabold">수시 6장 전략</span>
+            <span class="text-[11px] font-semibold text-slate-400">02 · 소수점 내신 · 전형별 분석</span>
           </div>
-          <button type="button" onclick="copySingleKakaoInvite()" title="학생에게 보낼 수업방 링크 1개를 복사합니다" class="px-3.5 py-2 rounded-xl bg-[#FEE500] hover:bg-[#f6dd00] text-[#191919] text-xs font-bold shadow-2xs transition cursor-pointer inline-flex items-center gap-1.5">
-            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3C6.48 3 2 6.58 2 11c0 2.83 1.84 5.31 4.62 6.72-.16.58-.58 2.1-.66 2.43-.1.4.15.4.31.29.13-.09 2.04-1.38 2.86-1.94.92.14 1.88.21 2.87.21 5.52 0 10-3.58 10-8s-4.48-8-10-8z"/></svg>
-            <span>카톡 링크 복사</span>
-          </button>
-          <button type="button" onclick="launchKakaoDirect()" title="초대 링크를 자동 복사하고 카카오톡 앱을 바로 엽니다" class="px-3.5 py-2 rounded-xl bg-[#3A1D1D] hover:bg-[#2a1414] text-[#FEE500] text-xs font-bold shadow-2xs transition cursor-pointer inline-flex items-center gap-1.5">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" /></svg>
-            <span>카톡 바로 연결</span>
-          </button>
-          <button type="button" id="btn-drive-setup" onclick="openDriveConfigModal()" title="녹화 영상을 구글 드라이브에 자동 저장하도록 연결합니다" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer inline-flex items-center gap-1.5">
-            <span id="drive-btn-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-            <span id="drive-btn-label">구글 드라이브 연동</span>
-          </button>
-          <button type="button" onclick="createRandomRoom()" title="새 과외방을 만들고 링크를 복사합니다" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">새 방</button>
-          <button type="button" onclick="changeTeacherPin()" title="선생님 입장 비밀번호를 변경합니다 (4~30자리)" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">비번 변경</button>
+          <h3 class="text-xl font-extrabold text-slate-900">수시 등급별 대학분석</h3>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">소수점 내신 평균과 학생부교과·종합·논술 전형 및 수능최저 충족 여부를 반영해 수시 6장 지원 전략을 설계합니다.</p>
         </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-          <span id="teacher-stu-waiting-pill" class="text-xs font-semibold text-slate-500 mr-1">학생 대기 중</span>
-          <input id="teacher-name-input" type="text" value="선생님" placeholder="선생님 이름" class="w-24 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-indigo-500" />
-          <button type="button" id="btn-teacher-enter" onclick="enterVideoRoom()" title="선생님 카메라와 마이크로 수업을 시작합니다" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer">
-            화상 수업 시작
+        <div class="space-y-2.5 pt-2 border-t border-slate-100">
+          <p id="url-label-susi" class="text-xs font-semibold text-emerald-600 truncate">● https://susi-university.vercel.app</p>
+          <button type="button" onclick="requestServiceAccess('susi')" class="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold transition cursor-pointer">
+            🔒 수시 대학 분석기 열기 →
           </button>
         </div>
       </div>
-      <p id="teacher-copy-status" class="text-xs font-semibold text-emerald-600 mt-2 empty:hidden"></p>
-    </section>
 
-    <!-- ==================== 구글 미트 스타일 화상 스튜디오 ==================== -->
-    <section id="video-stage-section" class="studio-surface rounded-[26px] text-white overflow-hidden border border-slate-800/80">
-
-      <!-- 스튜디오 상단 미니 바 -->
-      <div class="px-4 sm:px-5 py-3 bg-[#171A21] border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 min-w-0 flex-wrap">
-          <span id="stage-live-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 text-slate-300 text-[11px] font-bold shrink-0">
-            <span id="stage-live-dot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-            <span id="stage-live-text">대기 중</span>
-          </span>
-          <!-- 실시간 녹화 중 표시 배지 -->
-          <span id="stage-rec-pill" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-600/25 border border-rose-500/50 text-rose-300 text-[11px] font-bold shrink-0">
-            <span id="stage-rec-dot" class="w-2 h-2 rounded-full bg-rose-500 dot-pulse"></span>
-            <span id="stage-rec-text">녹화 중 00:00</span>
-          </span>
-          <span id="stage-participants-text" class="text-xs font-medium text-slate-300 truncate">선생님 대기 · 학생 대기</span>
-          <span id="class-timer-display" class="text-xs font-semibold text-slate-400 tabular-nums shrink-0">00:00:00</span>
+      <!-- 03 실시간 화상과외 -->
+      <div class="rounded-3xl bg-white border border-slate-200 p-6 shadow-sm flex flex-col justify-between gap-5">
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-extrabold">1:1 맞춤 수업</span>
+            <span class="text-[11px] font-semibold text-slate-400">03 · 고등 내신 · 수능 집중</span>
+          </div>
+          <h3 class="text-xl font-extrabold text-slate-900">실시간 화상과외</h3>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">학원가 이동 시간 없이 집에서 1:1 밀착 지도를 받는 실시간 온라인 화상과외 안내 및 수업 연결 페이지입니다.</p>
         </div>
-
-        <!-- 100% 한글 레이아웃 전환 버튼 -->
-        <div class="flex items-center gap-1 bg-black/30 p-1 rounded-xl border border-white/10">
-          <button type="button" id="layout-btn-meet" onclick="setLayoutMode('meet')" title="선생님 또는 공유 화면을 크게, 학생 화면을 옆에 작게 띄웁니다" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white transition cursor-pointer">미트형 보기</button>
-          <button type="button" id="layout-btn-split" onclick="setLayoutMode('split')" title="선생님과 학생 화면을 반반 나란히 봅니다" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white transition cursor-pointer">2분할</button>
-          <button type="button" id="layout-btn-student" onclick="setLayoutMode('student')" title="학생의 풀이 화면을 크게 봅니다" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white transition cursor-pointer">학생 크게</button>
-          <button type="button" onclick="toggleStageFullscreen()" title="화상 수업 창을 전체 화면으로 확대합니다" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white transition cursor-pointer">전체화면</button>
+        <div class="space-y-2.5 pt-2 border-t border-slate-100">
+          <p id="url-label-live" class="text-xs font-semibold text-indigo-600 truncate">● https://jystudy.vercel.app</p>
+          <button type="button" onclick="requestServiceAccess('live')" class="w-full py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold transition cursor-pointer">
+            🔒 화상과외 바로가기 →
+          </button>
         </div>
       </div>
 
-      <!-- 구글 미트 메인 스테이지 + 우측 채팅 드로어 -->
-      <div class="flex flex-col lg:flex-row">
-        <div class="flex-1 p-3 sm:p-4">
-          <div id="meet-stage-grid" class="stage-grid-meet mode-normal">
-
-            <!-- 1. 선생님 화면 공유 타일 (100% 한글 자체 엔진 - 영문 설정 화면 없음) -->
-            <div id="tile-screen" class="tile-screen relative rounded-2xl overflow-hidden bg-[#1B1F27] border border-indigo-500/40 flex flex-col items-center justify-center">
-              <!-- 선생님 본인 공유 화면 미리보기 -->
-              <video id="local-screen-video" autoplay playsinline muted class="hidden w-full h-full object-contain bg-black"></video>
-
-              <!-- 학생 화면에 표시되는 선생님 공유 화면 (WebRTC 고속 영상 / 실시간 HD 화면 동기화) -->
-              <video id="remote-screen-video" autoplay playsinline muted class="hidden w-full h-full object-contain bg-black"></video>
-              <img id="remote-screen-img" alt="선생님 공유 화면" class="hidden w-full h-full object-contain bg-black select-none" />
-
-              <!-- 공유 화면 불러오는 중 안내 (100% 한글) -->
-              <div id="screen-loading-overlay" class="hidden absolute inset-0 z-10 bg-[#1B1F27] flex flex-col items-center justify-center text-center p-5">
-                <div class="w-12 h-12 rounded-2xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300 mb-3">
-                  <svg class="w-6 h-6 animate-pulse" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m6-12V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V5.25m18 0A2.25 2.25 0 0018.75 3H5.25A2.25 2.25 0 003 5.25m18 0V12a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 12V5.25" />
-                  </svg>
-                </div>
-                <p class="text-sm font-bold text-white">공유 화면을 불러오는 중입니다...</p>
-                <p class="text-xs text-slate-400 mt-1">잠시 후 선생님 교재 화면이 선명하게 표시됩니다.</p>
-              </div>
-
-              <div class="absolute bottom-3 left-3 z-20 pointer-events-none flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/65 backdrop-blur-md text-[11px] font-bold text-white border border-white/10">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 dot-pulse"></span>
-                <span id="screen-tile-status-label">선생님 화면 공유 중</span>
-              </div>
-              <div class="absolute bottom-3 right-3 z-20 flex items-center gap-1.5">
-                <button type="button" id="btn-change-screen-source" onclick="switchSharedScreenWindow()" title="공유 중인 창을 다른 교재 창으로 바꿉니다" class="hidden px-2.5 py-1 rounded-lg bg-indigo-600/90 hover:bg-indigo-500 text-white text-[11px] font-semibold border border-white/10 cursor-pointer">창 바꾸기</button>
-                <button type="button" onclick="toggleTileFullscreen('tile-screen')" title="공유 화면만 전체 화면으로 크게 보기" class="px-2.5 py-1 rounded-lg bg-black/65 hover:bg-black/85 text-white text-[11px] font-semibold border border-white/10 cursor-pointer">크게 보기</button>
-              </div>
-            </div>
-
-            <!-- 2. 선생님 카메라 타일 -->
-            <div id="tile-teacher" class="tile-teacher relative rounded-2xl overflow-hidden bg-[#1B1F27] border border-white/10 flex items-center justify-center">
-              <iframe
-                id="iframe-teacher"
-                title="선생님 화상 화면"
-                class="hidden w-full h-full border-0 bg-black"
-                allow="camera; microphone; fullscreen; autoplay; speaker-selection"
-                allowfullscreen
-              ></iframe>
-
-              <div id="teacher-cam-off-overlay" class="hidden absolute inset-0 z-10 bg-[#1B1F27] flex flex-col items-center justify-center text-center p-4">
-                <div class="w-14 h-14 rounded-full bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300 font-bold text-lg mb-2">선생님</div>
-                <p class="text-xs text-slate-400 font-medium">카메라가 꺼져 있습니다 (음성 연결됨)</p>
-              </div>
-
-              <div id="teacher-standby-overlay" class="absolute inset-0 z-10 flex flex-col items-center justify-center text-center p-5 bg-[#1B1F27]">
-                <div class="w-14 h-14 rounded-2xl bg-indigo-500/15 border border-indigo-400/25 flex items-center justify-center text-indigo-300 mb-3">
-                  <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
-                  </svg>
-                </div>
-                <p id="teacher-standby-title" class="text-sm sm:text-base font-bold text-white">선생님 화면 대기 중</p>
-                <p id="teacher-standby-sub" class="text-xs text-slate-400 mt-1">수업을 시작하면 이곳에 선생님 화면이 크게 표시됩니다.</p>
-              </div>
-
-              <div id="teacher-local-shield" title="선생님 화면" class="hidden absolute inset-0 z-15 pointer-events-auto bg-transparent"></div>
-
-              <div class="absolute bottom-2.5 left-2.5 z-20 pointer-events-none flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-[11px] font-semibold text-white border border-white/10">
-                <span id="teacher-tile-dot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-                <span id="teacher-tile-label">선생님</span>
-              </div>
-              <button type="button" onclick="toggleTileFullscreen('tile-teacher')" title="선생님 화면 전체 화면으로 보기" class="absolute top-2.5 right-2.5 z-20 px-2 py-1 rounded-lg bg-black/55 hover:bg-black/80 text-white text-[11px] font-medium border border-white/10 opacity-80 hover:opacity-100 transition cursor-pointer">확대</button>
-            </div>
-
-            <!-- 3. 학생 카메라 타일 -->
-            <div id="tile-student" class="tile-student relative rounded-2xl overflow-hidden bg-[#1B1F27] border border-white/15 flex items-center justify-center">
-              <iframe
-                id="iframe-student"
-                title="학생 화상 화면"
-                class="hidden w-full h-full border-0 bg-black"
-                allow="camera; microphone; fullscreen; autoplay; speaker-selection"
-                allowfullscreen
-              ></iframe>
-
-              <div id="student-cam-off-overlay" class="hidden absolute inset-0 z-10 bg-[#1B1F27] flex flex-col items-center justify-center text-center p-3">
-                <div class="w-11 h-11 rounded-full bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 font-bold text-sm mb-1.5">학생</div>
-                <p class="text-[11px] text-slate-400">카메라 꺼짐</p>
-              </div>
-
-              <div id="student-standby-overlay" class="absolute inset-0 z-10 flex flex-col items-center justify-center text-center p-3 bg-[#1B1F27]">
-                <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/25 flex items-center justify-center text-emerald-300 mb-2">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.697 50.697 0 0112 13.489a50.702 50.702 0 017.74-3.342" />
-                  </svg>
-                </div>
-                <p id="student-standby-title" class="text-xs font-bold text-slate-200">학생 화면 대기</p>
-              </div>
-
-              <div id="student-local-shield" title="학생 화면" class="hidden absolute inset-0 z-15 pointer-events-auto bg-transparent"></div>
-
-              <div class="absolute bottom-2 left-2 z-20 pointer-events-none flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-[11px] font-semibold text-white border border-white/10">
-                <span id="student-tile-dot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-                <span id="student-tile-label">학생</span>
-              </div>
-              <button type="button" onclick="setLayoutMode(currentLayout === 'student' ? 'meet' : 'student')" title="학생 화면 크게 보거나 원래 크기로 돌립니다" class="absolute top-2 right-2 z-20 px-2 py-0.5 rounded-lg bg-black/55 hover:bg-black/80 text-white text-[10px] font-medium border border-white/10 cursor-pointer">크게</button>
-            </div>
-
+      <!-- 04 자기주도학습 캠프 -->
+      <div class="rounded-3xl bg-white border border-slate-200 p-6 shadow-sm flex flex-col justify-between gap-5">
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-700 text-[11px] font-extrabold">학습 습관 · 관리</span>
+            <span class="text-[11px] font-semibold text-slate-400">04 · 독학 · 기숙사생 맞춤</span>
           </div>
+          <h3 class="text-xl font-extrabold text-slate-900">자기주도학습 캠프</h3>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">독학 학생 및 외고·자사고 기숙사생을 위한 체계적인 온라인 자기주도학습 관리 및 학습 플래너 캠프입니다.</p>
         </div>
-
-        <!-- 슬라이드 채팅 사이드바 -->
-        <aside id="chat-panel" class="hidden flex-col w-full lg:w-76 bg-[#171A21] border-t lg:border-t-0 lg:border-l border-white/10">
-          <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-200">실시간 수업 채팅</span>
-            <div class="flex items-center gap-2">
-              <button type="button" onclick="clearRoomChat()" id="btn-clear-chat" title="채팅 기록 전체 삭제" class="hidden text-[11px] font-medium text-slate-400 hover:text-rose-400 cursor-pointer">비우기</button>
-              <button type="button" onclick="toggleChatPanel()" title="채팅 창 닫기" class="text-xs font-bold text-slate-400 hover:text-white cursor-pointer">닫기</button>
-            </div>
-          </div>
-          <div id="chat-messages" class="flex-1 p-3.5 space-y-2 overflow-y-auto max-h-[260px] lg:max-h-[480px] text-xs">
-            <p class="text-center text-slate-500 py-8">단어, 문제 번호, 질문을 편하게 남겨보세요.</p>
-          </div>
-          <div class="p-3 border-t border-white/10 flex gap-2">
-            <input id="chat-input" type="text" placeholder="메시지 입력..." onkeydown="if(event.key==='Enter') sendChatMessage()" class="flex-1 rounded-xl bg-white/10 border border-white/10 px-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-indigo-400" />
-            <button type="button" onclick="sendChatMessage()" title="메시지 전송" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer shrink-0">전송</button>
-          </div>
-        </aside>
-      </div>
-
-      <!-- 구글 미트 스타일 하단 컨트롤 독 -->
-      <div class="px-3 sm:px-5 py-3.5 bg-[#171A21] border-t border-white/10 flex flex-wrap items-center justify-center gap-2">
-        <!-- 마이크 -->
-        <button type="button" id="ctrl-mic-btn" onclick="toggleMic()" title="내 마이크를 켜거나 끕니다" class="meet-dock-btn inline-flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-white text-xs font-semibold cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
-          </svg>
-          <span id="ctrl-mic-label">마이크 켜짐</span>
-        </button>
-
-        <!-- 카메라 -->
-        <button type="button" id="ctrl-cam-btn" onclick="toggleCamera()" title="내 카메라를 켜거나 끕니다" class="meet-dock-btn inline-flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-white text-xs font-semibold cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5l4.72-4.72a.75.75 0 011.28.53v11.38a.75.75 0 01-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 002.25-2.25v-9a2.25 2.25 0 00-2.25-2.25h-9A2.25 2.25 0 002.25 7.5v9a2.25 2.25 0 002.25 2.25z" />
-          </svg>
-          <span id="ctrl-cam-label">카메라 켜짐</span>
-        </button>
-
-        <!-- 화면 공유 -->
-        <button type="button" id="ctrl-share-btn" onclick="toggleScreenShare()" title="교재나 PC 화면을 학생에게 크게 공유합니다" class="meet-dock-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-sm cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m6-12V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V5.25m18 0A2.25 2.25 0 0018.75 3H5.25A2.25 2.25 0 003 5.25m18 0V12a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 12V5.25" />
-          </svg>
-          <span id="ctrl-share-label">화면 공유</span>
-        </button>
-
-        <!-- 수업 녹화하기 버튼 -->
-        <button type="button" id="ctrl-rec-btn" onclick="handleRecordButtonClick()" title="수업 화면과 목소리를 녹화하여 구글 드라이브에 자동 저장합니다" class="meet-dock-btn inline-flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-white/10 hover:bg-rose-600/80 text-white text-xs font-semibold cursor-pointer">
-          <span id="ctrl-rec-dot" class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
-          <span id="ctrl-rec-label">수업 녹화</span>
-        </button>
-
-        <!-- 녹화 일시정지 / 재개 -->
-        <button type="button" id="ctrl-rec-pause-btn" onclick="togglePauseRecording()" title="녹화를 잠시 멈추거나 이어서 녹화합니다" class="hidden meet-dock-btn inline-flex items-center gap-1.5 px-3 py-2.5 rounded-full bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/30 text-xs font-semibold cursor-pointer">
-          <span id="ctrl-rec-pause-label">일시정지</span>
-        </button>
-
-        <!-- 소리 켜기 -->
-        <button type="button" onclick="unmuteRemoteAudio()" title="상대방 목소리가 안 들릴 때 눌러 소리를 켭니다" class="meet-dock-btn inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-semibold cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
-          </svg>
-          <span>소리 켜기</span>
-        </button>
-
-        <!-- 장치 설정 (카메라·마이크·스피커 한글 설정) -->
-        <button type="button" onclick="openDeviceSettingsModal()" title="카메라, 마이크, 스피커 장치를 한글 화면에서 선택합니다" class="meet-dock-btn inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-semibold cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M10.343 3.94c.09-.542.56-.94 1.11-.94h1.093c.55 0 1.02.398 1.11.94l.149.894c.07.424.384.764.78.93.398.164.855.142 1.205-.108l.737-.527a1.125 1.125 0 011.45.12l.773.774c.39.389.44 1.002.12 1.45l-.527.737c-.25.35-.272.806-.107 1.204.165.397.505.71.93.78l.893.15c.543.09.94.56.94 1.109v1.094c0 .55-.397 1.02-.94 1.11l-.893.149c-.425.07-.765.383-.93.78-.165.398-.143.854.107 1.204l.527.738c.32.447.269 1.06-.12 1.45l-.774.773a1.125 1.125 0 01-1.449.12l-.738-.527c-.35-.25-.806-.272-1.203-.107-.397.165-.71.505-.781.929l-.149.894c-.09.542-.56.94-1.11.94h-1.094c-.55 0-1.019-.398-1.11-.94l-.148-.894c-.071-.424-.384-.764-.781-.93-.398-.164-.854-.142-1.204.108l-.738.527c-.447.32-1.06.269-1.45-.12l-.773-.774a1.125 1.125 0 01-.12-1.45l.527-.737c.25-.35.273-.806.108-1.204-.165-.397-.505-.71-.93-.78l-.894-.15c-.542-.09-.94-.56-.94-1.109v-1.094c0-.55.398-1.02.94-1.11l.894-.149c.424-.07.765-.383.93-.78.165-.398.143-.854-.107-1.204l-.527-.738a1.125 1.125 0 01.12-1.45l.773-.773a1.125 1.125 0 011.45-.12l.737.527c.35.25.807.272 1.204.107.397-.165.71-.505.78-.929l.15-.894z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-          </svg>
-          <span>장치 설정</span>
-        </button>
-
-        <!-- 공유 판서 -->
-        <button type="button" onclick="toggleWhiteboard()" title="선생님과 학생이 함께 쓰는 화이트보드를 엽니다" class="meet-dock-btn inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-semibold cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
-          </svg>
-          <span>판서</span>
-        </button>
-
-        <!-- 채팅 -->
-        <button type="button" onclick="toggleChatPanel()" title="실시간 채팅 창을 열거나 닫습니다" class="meet-dock-btn inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-semibold cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a5.969 5.969 0 01-.474-.065 4.48 4.48 0 00.978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z" />
-          </svg>
-          <span>채팅</span>
-        </button>
-
-        <!-- 손들기 -->
-        <button type="button" onclick="sendReaction('질문 있어요!')" title="선생님께 질문 알림을 보냅니다" class="meet-dock-btn inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-400/25 text-xs font-semibold cursor-pointer">
-          <span>손들기</span>
-        </button>
-
-        <!-- 화상 재연결 -->
-        <button type="button" onclick="reconnectStreams()" title="화면이 멈추거나 안 보일 때 화상 연결을 새로고침합니다" class="meet-dock-btn inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-emerald-300 text-xs font-semibold cursor-pointer">
-          <span>다시 연결</span>
-        </button>
-
-        <!-- 수업 종료 -->
-        <button type="button" id="ctrl-leave-btn" onclick="leaveVideoRoom()" title="화상 수업을 종료하고 나갑니다" class="hidden meet-dock-btn inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-sm cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 3.75L18 6m0 0l2.25 2.25M18 6l2.25-2.25M18 6l-2.25 2.25m1.5 13.5c-8.284 0-15-6.716-15-15V4.5A2.25 2.25 0 014.5 2.25h1.372c.516 0 .966.351 1.091.852l1.106 4.423c.11.44-.054.902-.417 1.173l-1.293.97a1.062 1.062 0 00-.38 1.21 12.035 12.035 0 007.143 7.143c.441.162.928-.004 1.21-.38l.97-1.293a1.125 1.125 0 011.173-.417l4.423 1.106c.5.125.852.575.852 1.091V19.5a2.25 2.25 0 01-2.25 2.25h-2.25z" />
-          </svg>
-          <span>수업 종료</span>
-        </button>
-      </div>
-
-      <!-- 실시간 공유 판서 -->
-      <div id="whiteboard-panel" class="hidden border-t border-white/10 bg-white text-slate-900">
-        <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-          <span class="text-xs sm:text-sm font-bold text-slate-800">실시간 공유 판서</span>
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button type="button" onclick="setPenColor('#0F172A')" title="검정 펜" class="w-6 h-6 rounded-full bg-slate-900 border-2 border-white ring-2 ring-slate-300 cursor-pointer"></button>
-            <button type="button" onclick="setPenColor('#EF4444')" title="빨강 펜" class="w-6 h-6 rounded-full bg-red-500 border-2 border-white ring-1 ring-slate-300 cursor-pointer"></button>
-            <button type="button" onclick="setPenColor('#2563EB')" title="파랑 펜" class="w-6 h-6 rounded-full bg-blue-600 border-2 border-white ring-1 ring-slate-300 cursor-pointer"></button>
-            <button type="button" onclick="setPenColor('#16A34A')" title="초록 펜" class="w-6 h-6 rounded-full bg-green-600 border-2 border-white ring-1 ring-slate-300 cursor-pointer"></button>
-            <button type="button" onclick="setPenColor('#FFFFFF', 18)" title="지우개" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer">지우개</button>
-            <button type="button" onclick="clearWhiteboard(true)" title="판서 전체 지우기" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold hover:bg-rose-100 cursor-pointer">전체 지우기</button>
-            <button type="button" onclick="toggleWhiteboard()" title="판서 닫기" class="px-2.5 py-1 rounded-lg bg-slate-800 text-white text-xs font-semibold cursor-pointer">닫기</button>
-          </div>
-        </div>
-        <div class="relative w-full h-[300px] sm:h-[380px] bg-white">
-          <canvas id="whiteboard-canvas" class="w-full h-full block cursor-crosshair"></canvas>
+        <div class="space-y-2.5 pt-2 border-t border-slate-100">
+          <p id="url-label-camp" class="text-xs font-semibold text-teal-600 truncate">● https://selfstudy-eight.vercel.app</p>
+          <button type="button" onclick="requestServiceAccess('camp')" class="w-full py-3.5 px-4 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-extrabold transition cursor-pointer">
+            🔒 자기주도학습 입장 →
+          </button>
         </div>
       </div>
-    </section>
 
-    <!-- ==================== 녹화된 수업 영상 & 구글 드라이브 업로드 현황 ==================== -->
-    <section id="recordings-section" class="hidden clean-card rounded-2xl p-5 border border-emerald-200/80 space-y-3.5">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15a4.5 4.5 0 004.5 4.5H18a3.75 3.75 0 001.332-7.257 3 3 0 00-3.758-3.848 5.25 5.25 0 00-10.233 2.33A4.502 4.502 0 002.25 15z" />
-            </svg>
+      <!-- 05 내신대비 기출변형 -->
+      <div class="rounded-3xl bg-white border border-slate-200 p-6 shadow-sm flex flex-col justify-between gap-5">
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 text-[11px] font-extrabold">학교별 맞춤 자료</span>
+            <span class="text-[11px] font-semibold text-slate-400">05 · 전과목 학교별 맞춤</span>
           </div>
-          <div>
-            <h3 class="text-sm sm:text-base font-bold text-slate-900">녹화된 수업 영상 (구글 드라이브 자동 저장)</h3>
-            <p class="text-xs text-slate-500">구글 드라이브 업로드 상태 확인, 바로 재생 및 학생 공유 링크 복사가 가능합니다.</p>
-          </div>
+          <h3 class="text-xl font-extrabold text-slate-900">내신대비 기출변형</h3>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">중·고등 국어·영어·수학·과학·사회 학교별 기출 분석과 고적중 내신 변형문제 제작·신청을 진행합니다.</p>
         </div>
-        <button type="button" onclick="openDriveConfigModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">드라이브 설정</button>
+        <div class="space-y-2.5 pt-2 border-t border-slate-100">
+          <p id="url-label-past" class="text-xs font-semibold text-purple-600 truncate">● https://canstudy.vercel.app</p>
+          <button type="button" onclick="requestServiceAccess('past')" class="w-full py-3.5 px-4 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white text-sm font-extrabold transition cursor-pointer">
+            🔒 내신 변형문제 신청 →
+          </button>
+        </div>
       </div>
 
-      <div id="recordings-list" class="space-y-2.5"></div>
-      <div id="recording-player-wrap" class="hidden rounded-xl overflow-hidden bg-black border border-slate-200">
-        <video id="recording-preview-video" controls class="w-full max-h-[420px]"></video>
-      </div>
-    </section>
-
-    <!-- ==================== 하단 수업 도구 ==================== -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-      <!-- 오늘의 수업 자료 -->
-      <section class="clean-card rounded-2xl p-5 space-y-3.5">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
-              </svg>
-            </div>
-            <div>
-              <h3 class="text-sm sm:text-base font-bold text-slate-900">오늘의 수업 자료</h3>
-              <p class="text-xs text-slate-500">교재 PDF 및 수업 파일 공유</p>
-            </div>
+      <!-- 06 수능애 문제은행 -->
+      <div class="rounded-3xl bg-white border border-slate-200 p-6 shadow-sm flex flex-col justify-between gap-5">
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 text-[11px] font-extrabold">24시간 AI 출제</span>
+            <span class="text-[11px] font-semibold text-slate-400">06 · 24/7 자동 문항 생성</span>
           </div>
-          <label id="teacher-material-upload-btn" title="수업 교재를 올립니다" class="hidden shrink-0 px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
-            자료 올리기
-            <input type="file" accept="application/pdf,image/*,.hwp,.doc,.docx" class="hidden" onchange="uploadClassMaterial(event)" />
-          </label>
+          <h3 class="text-xl font-extrabold text-slate-900">수능애 문제은행</h3>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">지문 및 PDF 자료를 기반으로 24시간 언제든 실전형 변형문제를 자동 생성·관리하는 AI 문제은행 시스템입니다.</p>
         </div>
-        <div id="materials-list" class="space-y-2"></div>
-      </section>
-
-      <!-- 학생 풀이 사진 제출 -->
-      <section class="clean-card rounded-2xl p-5 space-y-3.5">
-        <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
-              <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
-            </svg>
-          </div>
-          <div>
-            <h3 class="text-sm sm:text-base font-bold text-slate-900">풀이 사진 · 과제 제출</h3>
-            <p class="text-xs text-slate-500">노트 사진이나 필기 PDF를 바로 올려 첨삭받기</p>
-          </div>
+        <div class="space-y-2.5 pt-2 border-t border-slate-100">
+          <p id="url-label-bank" class="text-xs font-semibold text-amber-600 truncate">● https://studybank-bice.vercel.app</p>
+          <button type="button" onclick="requestServiceAccess('bank')" class="w-full py-3.5 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-extrabold transition cursor-pointer">
+            🔒 문제은행 실행하기 →
+          </button>
         </div>
-        <div class="flex flex-col sm:flex-row gap-2">
-          <input id="sub-note" type="text" placeholder="메모 (예: 3번 문제 풀이 질문)" class="flex-1 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:border-indigo-500" />
-          <label title="사진 또는 PDF 파일 선택" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold text-center cursor-pointer shrink-0">
-            사진 · PDF 올리기
-            <input type="file" accept="image/*,application/pdf" class="hidden" onchange="handleSubmissionUpload(event)" />
-          </label>
-        </div>
-        <div id="submissions-list" class="space-y-2 max-h-60 overflow-y-auto pr-0.5"></div>
-      </section>
-    </div>
-
-    <!-- 자료 / 풀이 크게 보기 -->
-    <section id="viewer-box" class="hidden clean-card rounded-2xl p-5 border-2 border-indigo-200 space-y-3">
-      <div class="flex items-center justify-between gap-2">
-        <h3 id="viewer-title" class="text-sm sm:text-base font-bold text-slate-900 truncate">자료 미리보기</h3>
-        <button type="button" onclick="document.getElementById('viewer-box').classList.add('hidden')" title="미리보기 닫기" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">닫기</button>
-      </div>
-      <div id="viewer-content" class="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 flex items-center justify-center min-h-[280px]"></div>
-    </section>
-
-    <!-- 선생님 전용: 화상 수업 기록부 -->
-    <section id="teacher-logs-section" class="hidden clean-card rounded-2xl p-5 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 class="text-sm sm:text-base font-bold text-slate-900">화상 과외 수업 기록부</h3>
-          <p class="text-xs text-slate-500 mt-0.5">학생의 입·퇴실 시간과 수업 진행 시간이 자동으로 기록됩니다.</p>
-        </div>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="exportLogsCsv()" title="엑셀 파일로 저장합니다" class="px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-xs font-bold text-emerald-700 cursor-pointer">엑셀 저장</button>
-          <button type="button" onclick="clearLogs()" title="수업 기록을 모두 지웁니다" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-xs font-semibold text-slate-500 hover:text-rose-600 cursor-pointer">기록 비우기</button>
-        </div>
-      </div>
-      <div class="overflow-x-auto rounded-xl border border-slate-200/80">
-        <table class="w-full text-left border-collapse text-xs sm:text-sm">
-          <thead>
-            <tr class="bg-slate-50 text-slate-500 border-b border-slate-200/80">
-              <th class="py-2.5 px-3.5 font-semibold">학생 이름</th>
-              <th class="py-2.5 px-3.5 font-semibold">방 코드</th>
-              <th class="py-2.5 px-3.5 font-semibold">날짜</th>
-              <th class="py-2.5 px-3.5 font-semibold">시작 ~ 종료</th>
-              <th class="py-2.5 px-3.5 font-semibold">수업 시간</th>
-              <th class="py-2.5 px-3.5 font-semibold">상태</th>
-            </tr>
-          </thead>
-          <tbody id="logs-tbody" class="divide-y divide-slate-100 bg-white"></tbody>
-        </table>
       </div>
     </section>
   </main>
 
-  <footer class="py-5 text-center text-[11px] text-slate-400">
-    실시간 화상 과외실 · 비대면 1:1 스튜디오
-  </footer>
+  <!-- 학생 비밀번호 입력 모달 -->
+  <div id="student-pw-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl space-y-5">
+      <div class="space-y-1.5">
+        <span class="inline-block px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-extrabold">접속 비밀번호 확인</span>
+        <h3 id="modal-service-title" class="text-xl font-extrabold text-slate-900">서비스 입장</h3>
+        <p class="text-xs sm:text-sm text-slate-500">선생님께 안내받은 해당 서비스 전용 비밀번호를 입력해 주세요.</p>
+      </div>
+
+      <div class="space-y-2">
+        <input id="student-pw-input" type="password" placeholder="비밀번호 입력" onkeydown="if(event.key==='Enter') confirmServiceAccess()" class="w-full rounded-2xl border-2 border-slate-200 focus:border-indigo-600 focus:outline-none px-4 py-3 text-center text-lg font-extrabold tracking-widest" />
+        <p id="student-pw-error" class="hidden text-xs font-bold text-rose-600 text-center">비밀번호가 일치하지 않습니다. 선생님께 받은 번호를 다시 확인해 주세요.</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="closeStudentModal()" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-extrabold cursor-pointer">취소</button>
+        <button type="button" onclick="confirmServiceAccess()" class="py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold cursor-pointer">확인 후 열기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 선생님 링크·비밀번호 편집 모달 -->
+  <div id="admin-edit-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-7 shadow-2xl space-y-5 my-8">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+        <div>
+          <h3 class="text-xl font-extrabold text-slate-900">선생님 전용 · 메인화면 및 서비스별 링크·비밀번호 설정</h3>
+          <p class="text-xs text-slate-500 mt-0.5">각 서비스의 비밀번호를 다르게 지정하거나 [비번 자동생성] 버튼으로 발급할 수 있습니다.</p>
+        </div>
+        <button type="button" onclick="closeAdminModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold cursor-pointer">닫기</button>
+      </div>
+
+      <div class="rounded-2xl border border-indigo-200 p-4 bg-indigo-50/50 space-y-2">
+        <span class="text-xs font-extrabold text-indigo-900">메인화면 주소</span>
+        <input id="edit-main-url" type="text" class="w-full rounded-xl border border-indigo-300 bg-white px-3 py-2 text-xs font-semibold" />
+      </div>
+
+      <div id="admin-config-list" class="space-y-3 max-h-[50vh] overflow-y-auto pr-1"></div>
+
+      <div class="border-t border-slate-100 pt-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold text-slate-600">선생님 관리 비번:</span>
+          <input id="admin-master-pw-input" type="text" class="w-28 rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs font-extrabold text-center" />
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="generateAllRandomPasswords()" class="px-3.5 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-extrabold cursor-pointer">전체 비번 자동생성</button>
+          <button type="button" onclick="saveAdminSettings()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold cursor-pointer">설정 저장하기</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script>
-    /* 기존 Firebase 프로젝트 설정 유지 */
-    var firebaseConfig = {
-      apiKey: "AIzaSyA9wCGeevLAsTBuEYfvl748c6djrXT4F6Q",
-      authDomain: "selfstudy-e20c2.firebaseapp.com",
-      databaseURL: "https://selfstudy-e20c2-default-rtdb.firebaseio.com",
-      projectId: "selfstudy-e20c2",
-      storageBucket: "selfstudy-e20c2.firebasestorage.app",
-      messagingSenderId: "706705932503",
-      appId: "1:706705932503:web:322bc272d51a81fb03f092"
+    var STORAGE_KEY = 'suneungae_portal_config_v3';
+
+    var DEFAULT_CONFIG = {
+      adminPassword: '1234',
+      mainUrl: 'https://jymain.vercel.app/',
+      services: {
+        univ: { name: '수능등급별 대학분석', url: 'https://go-university.vercel.app', password: '1111' },
+        susi: { name: '수시 등급별 대학분석', url: 'https://susi-university.vercel.app', password: '6666' },
+        live: { name: '실시간 화상과외', url: 'https://jystudy.vercel.app', password: '2222' },
+        camp: { name: '자기주도학습 캠프', url: 'https://selfstudy-eight.vercel.app', password: '3333' },
+        past: { name: '내신대비 기출변형', url: 'https://canstudy.vercel.app', password: '4444' },
+        bank: { name: '수능애 문제은행', url: 'https://studybank-bice.vercel.app', password: '5555' }
+      }
     };
 
-    var ROOT_PATH = 'liveTutoringStudio/v1';
-    var LOCAL_CFG_KEY = 'live_tutoring_studio_cfg_v1';
-    var LOCAL_NAME_KEY = 'live_tutoring_last_name_v1';
-    var SESSION_TEACHER_KEY = 'live_tutoring_teacher_authed_v1';
-    var DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+    var portalConfig = loadPortalConfig();
+    var currentTargetKey = null;
 
-    var db = null;
-    var isFirebaseReady = false;
-    var currentRole = 'student';
-    var currentRoomId = 'main';
-    var currentLayout = 'meet';
-    var isInCall = false;
-    var isMicOn = true;
-    var isCamOn = true;
-    var isLocalSharing = false;
-
-    var myStreamId = '';
-    var myScreenSessionId = '';
-    var loadedTeacherUrl = '';
-    var loadedStudentUrl = '';
-
-    /* 100% 자체 한글 화면 공유 엔진 변수 (실시간 HD 프레임 동기화 + WebRTC 자동 업그레이드) */
-    var localScreenStream = null;
-    var screenCaptureCanvas = null;
-    var screenCaptureCtx = null;
-    var screenDiffCanvas = null;
-    var screenDiffCtx = null;
-    var lastDiffPixels = null;
-    var lastFrameSentAt = 0;
-    var screenFrameLoopActive = false;
-    var screenFrameTimer = null;
-    var screenFrameSeq = 0;
-    var screenForceNextFrame = false;
-    var screenWebpSupported = null;
-    var lastRemoteScreenStudentTs = 0;
-
-    var screenPc = null;
-    var screenRtcConnected = false;
-    var screenRtcCleanupFns = [];
-
-    var globalConfig = {
-      pin: '1234',
-      gdriveClientId: '',
-      gdriveFolderName: '화상과외 녹화영상',
-      gdriveOnly: true
-    };
-    var roomState = {
-      participants: {},
-      screenShare: { active: false, streamId: '' },
-      recording: { active: false, by: '' },
-      materials: [],
-      submissions: [],
-      chat: {}
-    };
-    var allLogs = {};
-
-    var roomListenersCleanup = [];
-    var currentLogId = null;
-    var participantDisconnectRef = null;
-    var screenDisconnectRef = null;
-    var recordDisconnectRef = null;
-    var logDisconnectRef = null;
-
-    /* 구글 드라이브 OAuth 상태 */
-    var driveTokenClient = null;
-    var driveAccessToken = '';
-    var driveTokenExpiresAt = 0;
-    var pendingUploadRecId = null;
-
-    /* 타이머 */
-    var timerState = { elapsedMs: 0, running: false, startedAt: null };
-
-    /* 수업 녹화 상태 변수 */
-    var mediaRecorder = null;
-    var recordedChunks = [];
-    var recDisplayStream = null;
-    var recMicStream = null;
-    var recAudioCtx = null;
-    var isRecording = false;
-    var isRecPaused = false;
-    var recElapsedMs = 0;
-    var recStartedAt = null;
-    var recTimerInterval = null;
-    var savedRecordings = [];
-
-    /* 화이트보드 */
-    var wbCanvas = null, wbCtx = null;
-    var wbDrawing = false, wbLastPt = null;
-    var wbColor = '#0F172A', wbWidth = 3;
-    var wbStrokesRef = null, wbStrokeAddedHandler = null, wbStrokeValueHandler = null;
-    var cachedStrokes = [];
-
-    /* ---------- 좌측 상단 클릭 새로고침 ---------- */
-    function refreshPage() {
-      if (isRecording) {
-        if (!confirm('지금 수업 녹화가 진행 중입니다. 새로고침하면 녹화가 중단됩니다. 계속할까요?')) return;
-        stopClassRecording();
-      }
-      window.location.reload();
-    }
-
-    /* ---------- 카카오톡 인앱 브라우저 감지 & 크롬/사파리 즉시 열기 ---------- */
-    function checkInAppBrowser() {
-      var ua = navigator.userAgent || '';
-      if (/KAKAOTALK/i.test(ua)) {
-        var isIOS = /iPhone|iPad|iPod/i.test(ua);
-        var overlay = document.getElementById('kakao-redirect-overlay');
-        var titleEl = document.getElementById('kakao-overlay-title');
-        var primaryBtn = document.getElementById('btn-kakao-primary-open');
-        var bannerBtn = document.getElementById('btn-open-external');
-        var iosTip = document.getElementById('kakao-ios-tip');
-
-        if (isIOS) {
-          if (titleEl) titleEl.textContent = '사파리(Safari)로 이동 중입니다';
-          if (primaryBtn) primaryBtn.textContent = '사파리로 바로 열기';
-          if (bannerBtn) bannerBtn.textContent = '사파리로 바로 열기';
-          if (iosTip) iosTip.classList.remove('hidden');
-        } else {
-          if (titleEl) titleEl.textContent = '크롬(Chrome)으로 이동 중입니다';
-          if (primaryBtn) primaryBtn.textContent = '크롬으로 바로 열기';
-          if (bannerBtn) bannerBtn.textContent = '크롬으로 바로 열기';
-        }
-
-        if (overlay) overlay.classList.remove('hidden');
-      }
-    }
-
-    function openInExternalBrowser(mode) {
-      var ua = navigator.userAgent || '';
-      var url = window.location.href;
-      var encoded = encodeURIComponent(url);
-
-      if (mode === 'default') {
-        window.location.href = 'kakaotalk://web/openExternal?url=' + encoded;
-        return;
-      }
-
-      if (/Android/i.test(ua)) {
-        /* 안드로이드: Chrome 앱으로 직접 실행 (크롬 미설치 시 기본 외부 브라우저로 폴백) */
-        var noProto = url.replace(/^https?:\/\//i, '');
-        var scheme = /^http:/i.test(url) ? 'http' : 'https';
-        window.location.href = 'intent://' + noProto +
-          '#Intent;scheme=' + scheme +
-          ';package=com.android.chrome' +
-          ';S.browser_fallback_url=' + encoded + ';end';
-      } else {
-        /* 아이폰·아이패드: 카카오톡 공식 외부 브라우저(Safari) 호출 스킴 실행 */
-        window.location.href = 'kakaotalk://web/openExternal?url=' + encoded;
-      }
-    }
-
-    function copyCurrentPageUrl() {
-      var url = window.location.href;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url).then(function() {
-          alert('주소가 복사되었습니다! 크롬 또는 사파리 주소창에 붙여넣기 해주세요.');
-        }).catch(function() {
-          prompt('아래 주소를 복사해 크롬 또는 사파리에 붙여넣으세요:', url);
-        });
-      } else {
-        prompt('아래 주소를 복사해 크롬 또는 사파리에 붙여넣으세요:', url);
-      }
-    }
-
-    function dismissKakaoOverlay() {
-      document.getElementById('kakao-redirect-overlay').classList.add('hidden');
-      document.getElementById('inapp-warning-banner').classList.remove('hidden');
-    }
-
-    /* ---------- 유틸리티 ---------- */
-    function escapeHtml(str) {
-      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-    }
-
-    function sanitizeRoomId(raw) {
-      var cleaned = String(raw || 'main').trim().replace(/[^a-zA-Z0-9가-힣_-]/g, '');
-      return cleaned || 'main';
-    }
-
-    function buildSafePrefix(roomId) {
-      var raw = String(roomId || 'main').trim();
-      if (/^[a-zA-Z0-9]+$/.test(raw)) {
-        return 'jys26' + raw.toLowerCase();
-      }
-      var hex = '';
-      for (var i = 0; i < raw.length; i++) {
-        hex += raw.charCodeAt(i).toString(16);
-      }
-      return 'jys26u' + hex.slice(0, 12);
-    }
-
-    function makeStreamId(tag) {
-      return buildSafePrefix(currentRoomId) + tag + Math.random().toString(36).slice(2, 8);
-    }
-
-    function getMyName() {
-      if (currentRole === 'teacher') {
-        return (document.getElementById('teacher-name-input').value || '').trim() || '선생님';
-      }
-      return (document.getElementById('stu-name-input').value || '').trim();
-    }
-
-    function formatDateYMD(d) {
-      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-    }
-
-    function formatAmPmTime(d) {
-      var h = d.getHours();
-      var ap = h >= 12 ? '오후' : '오전';
-      var h12 = h % 12 || 12;
-      return ap + ' ' + String(h12).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':' + String(d.getSeconds()).padStart(2, '0');
-    }
-
-    function formatAmPmShort(d) {
-      var h = d.getHours();
-      var ap = h >= 12 ? '오후' : '오전';
-      var h12 = h % 12 || 12;
-      return ap + ' ' + String(h12).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-    }
-
-    function formatDuration(ms) {
-      var sec = Math.max(0, Math.floor(ms / 1000));
-      var h = Math.floor(sec / 3600);
-      var m = Math.floor((sec % 3600) / 60);
-      var s = sec % 60;
-      return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
-    }
-
-    function formatMinSec(ms) {
-      var sec = Math.max(0, Math.floor(ms / 1000));
-      var h = Math.floor(sec / 3600);
-      var m = Math.floor((sec % 3600) / 60);
-      var s = sec % 60;
-      if (h > 0) return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
-      return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
-    }
-
-    function formatFileSize(bytes) {
-      if (bytes < 1024 * 1024) return Math.max(1, Math.round(bytes / 1024)) + ' KB';
-      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
-    }
-
-    function showToast(msg, tone) {
-      var box = document.getElementById('toast-container');
-      var el = document.createElement('div');
-      var colorCls = tone === 'amber'
-        ? 'bg-amber-400 text-slate-950 border-amber-300'
-        : (tone === 'rose' ? 'bg-rose-600 text-white border-rose-500' : 'bg-slate-900 text-white border-slate-700');
-      el.className = 'px-4 py-2.5 rounded-2xl border shadow-xl text-xs sm:text-sm font-bold ' + colorCls;
-      el.textContent = msg;
-      box.appendChild(el);
-      setTimeout(function() { el.remove(); }, 4000);
-    }
-
-    function saveLocalConfig() {
-      try { localStorage.setItem(LOCAL_CFG_KEY, JSON.stringify(globalConfig)); } catch (e) {}
-    }
-
-    /* ---------- 구글 드라이브 연동 & 대용량 분할(Resumable) 업로드 ---------- */
-    function isDriveConnected() {
-      return Boolean(driveAccessToken && Date.now() < (driveTokenExpiresAt - 15000));
-    }
-
-    function updateDriveStatusUi() {
-      var connected = isDriveConnected();
-      var hasClientId = Boolean((globalConfig.gdriveClientId || '').trim());
-      var folderName = (globalConfig.gdriveFolderName || '화상과외 녹화영상').trim();
-
-      var btnDot = document.getElementById('drive-btn-dot');
-      var btnLabel = document.getElementById('drive-btn-label');
-      var btnSetup = document.getElementById('btn-drive-setup');
-
-      if (btnDot && btnLabel && btnSetup) {
-        if (connected) {
-          btnDot.className = 'w-2 h-2 rounded-full bg-emerald-500 dot-pulse';
-          btnLabel.textContent = '구글 드라이브 연결됨';
-          btnSetup.className = 'px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition cursor-pointer inline-flex items-center gap-1.5';
-        } else if (hasClientId) {
-          btnDot.className = 'w-2 h-2 rounded-full bg-amber-400';
-          btnLabel.textContent = '구글 드라이브 로그인';
-          btnSetup.className = 'px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition cursor-pointer inline-flex items-center gap-1.5';
-        } else {
-          btnDot.className = 'w-2 h-2 rounded-full bg-slate-400';
-          btnLabel.textContent = '구글 드라이브 연동';
-          btnSetup.className = 'px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer inline-flex items-center gap-1.5';
-        }
-      }
-
-      var modalDot = document.getElementById('drive-modal-dot');
-      var modalTxt = document.getElementById('drive-modal-status-text');
-      var discBtn = document.getElementById('btn-drive-disconnect');
-      if (modalDot && modalTxt && discBtn) {
-        if (connected) {
-          modalDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 dot-pulse shrink-0';
-          modalTxt.textContent = '구글 드라이브 연결됨 · [' + folderName + '] 폴더에 자동 저장';
-          discBtn.classList.remove('hidden');
-        } else {
-          modalDot.className = 'w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0';
-          modalTxt.textContent = hasClientId ? '클라이언트 ID 저장됨 · 아래 버튼을 눌러 구글 로그인하세요.' : '구글 드라이브가 아직 연결되지 않았습니다.';
-          discBtn.classList.add('hidden');
-        }
-      }
-
-      var destBox = document.getElementById('rec-modal-dest-box');
-      var destText = document.getElementById('rec-modal-dest-text');
-      var step3 = document.getElementById('rec-modal-step3');
-      if (destBox && destText && step3) {
-        if (connected) {
-          destBox.className = 'rounded-xl p-3 text-xs font-semibold flex items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 text-emerald-900';
-          destText.textContent = '구글 드라이브 연결됨 · [' + folderName + '] 폴더 자동 저장';
-          step3.innerHTML = '<strong class="text-slate-900">3.</strong> 녹화를 중지하면 내 컴퓨터가 아닌 <strong>구글 드라이브 [' + escapeHtml(folderName) + ']</strong> 폴더에 바로 업로드됩니다.';
-        } else {
-          destBox.className = 'rounded-xl p-3 text-xs font-semibold flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 text-amber-900';
-          destText.textContent = '구글 드라이브 미연결 (연결하면 드라이브에 바로 저장)';
-          step3.innerHTML = '<strong class="text-slate-900">3.</strong> 녹화 완료 후 아래 <strong>[구글 드라이브에 올리기]</strong> 버튼으로 바로 업로드할 수 있습니다.';
-        }
-      }
-    }
-
-    function openDriveConfigModal() {
-      document.getElementById('drive-client-id-input').value = globalConfig.gdriveClientId || '';
-      document.getElementById('drive-folder-name-input').value = globalConfig.gdriveFolderName || '화상과외 녹화영상';
-      document.getElementById('drive-only-checkbox').checked = globalConfig.gdriveOnly !== false;
-      document.getElementById('drive-origin-display').textContent = window.location.origin;
-      updateDriveStatusUi();
-      document.getElementById('drive-config-modal').classList.remove('hidden');
-    }
-
-    function closeDriveConfigModal() {
-      document.getElementById('drive-config-modal').classList.add('hidden');
-    }
-
-    function copyCurrentOrigin() {
-      var origin = window.location.origin;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(origin).then(function() {
-          showToast('현재 홈페이지 주소(' + origin + ')가 복사되었습니다.', 'amber');
-        });
-      } else {
-        prompt('아래 주소를 복사하세요:', origin);
-      }
-    }
-
-    function persistDriveSettingsFromInputs() {
-      var cid = (document.getElementById('drive-client-id-input').value || '').trim();
-      var folder = (document.getElementById('drive-folder-name-input').value || '').trim() || '화상과외 녹화영상';
-      var driveOnly = Boolean(document.getElementById('drive-only-checkbox').checked);
-
-      globalConfig.gdriveClientId = cid;
-      globalConfig.gdriveFolderName = folder;
-      globalConfig.gdriveOnly = driveOnly;
-      saveLocalConfig();
-
-      if (isFirebaseReady && db) {
-        db.ref(ROOT_PATH + '/config').update({
-          gdriveClientId: cid,
-          gdriveFolderName: folder,
-          gdriveOnly: driveOnly
-        }).catch(function() {});
-      }
-      updateDriveStatusUi();
-      return cid;
-    }
-
-    function saveDriveSettingsOnly() {
-      persistDriveSettingsFromInputs();
-      showToast('구글 드라이브 설정이 저장되었습니다.');
-      closeDriveConfigModal();
-    }
-
-    function saveAndConnectGoogleDrive() {
-      var cid = persistDriveSettingsFromInputs();
-      if (!cid || cid.indexOf('.apps.googleusercontent.com') === -1) {
-        alert('올바른 Google OAuth 클라이언트 ID(...apps.googleusercontent.com)를 입력해 주세요.');
-        return;
-      }
-      requestGoogleDriveToken(false);
-    }
-
-    function requestGoogleDriveToken(silentMode) {
-      var cid = (globalConfig.gdriveClientId || '').trim();
-      if (!cid) {
-        openDriveConfigModal();
-        return;
-      }
-      if (typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) {
-        alert('구글 로그인 모듈을 불러오는 중입니다. 2초 뒤 다시 눌러주세요.');
-        return;
-      }
-
-      driveTokenClient = google.accounts.oauth2.initTokenClient({
-        client_id: cid,
-        scope: DRIVE_SCOPE,
-        callback: function(resp) {
-          if (resp && resp.access_token) {
-            driveAccessToken = resp.access_token;
-            driveTokenExpiresAt = Date.now() + ((Number(resp.expires_in) || 3500) * 1000);
-            updateDriveStatusUi();
-            closeDriveConfigModal();
-            showToast('구글 드라이브가 연결되었습니다! 이제 녹화 시 자동 저장됩니다.', 'amber');
-
-            if (pendingUploadRecId) {
-              var targetId = pendingUploadRecId;
-              pendingUploadRecId = null;
-              uploadRecordingById(targetId);
-            }
-          } else {
-            showToast('구글 계정 인증이 취소되었거나 실패했습니다.', 'rose');
-          }
-        }
-      });
-
-      driveTokenClient.requestAccessToken({ prompt: silentMode ? '' : 'consent' });
-    }
-
-    function disconnectGoogleDrive() {
-      if (driveAccessToken && typeof google !== 'undefined' && google.accounts && google.accounts.oauth2) {
-        try { google.accounts.oauth2.revoke(driveAccessToken); } catch (e) {}
-      }
-      driveAccessToken = '';
-      driveTokenExpiresAt = 0;
-      updateDriveStatusUi();
-      showToast('구글 드라이브 연결이 해제되었습니다.');
-    }
-
-    async function findOrCreateDriveFolder(folderName) {
-      var safeName = folderName.replace(/'/g, "\\'");
-      var q = "name='" + safeName + "' and mimeType='application/vnd.google-apps.folder' and trashed=false";
-      var searchUrl = 'https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent(q) + '&fields=files(id,name)&pageSize=1';
-
-      var res = await fetch(searchUrl, {
-        headers: { 'Authorization': 'Bearer ' + driveAccessToken }
-      });
-      if (!res.ok) throw new Error('드라이브 폴더 조회 실패 (' + res.status + ')');
-      var data = await res.json();
-      if (data.files && data.files.length > 0) {
-        return data.files[0].id;
-      }
-
-      var createRes = await fetch('https://www.googleapis.com/drive/v3/files?fields=id,name', {
-        method: 'POST',
-        headers: {
-          'Authorization': 'Bearer ' + driveAccessToken,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          name: folderName,
-          mimeType: 'application/vnd.google-apps.folder'
-        })
-      });
-      if (!createRes.ok) throw new Error('드라이브 폴더 생성 실패 (' + createRes.status + ')');
-      var created = await createRes.json();
-      return created.id;
-    }
-
-    async function uploadRecordingById(recId) {
-      var rec = savedRecordings.find(function(r) { return r.id === recId; });
-      if (!rec || !rec.blob) return;
-
-      if (!isDriveConnected()) {
-        pendingUploadRecId = recId;
-        if (globalConfig.gdriveClientId) {
-          requestGoogleDriveToken(false);
-        } else {
-          openDriveConfigModal();
-        }
-        return;
-      }
-
-      rec.uploadState = 'uploading';
-      rec.uploadProgress = 1;
-      rec.uploadError = '';
-      renderRecordingsList();
-
+    function loadPortalConfig() {
       try {
-        var folderName = (globalConfig.gdriveFolderName || '화상과외 녹화영상').trim();
-        var folderId = await findOrCreateDriveFolder(folderName);
-
-        var metadata = {
-          name: rec.name,
-          mimeType: rec.mimeType || 'video/webm',
-          parents: [folderId]
+        var raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+        var parsed = JSON.parse(raw);
+        var mergedServices = JSON.parse(JSON.stringify(DEFAULT_CONFIG.services));
+        if (parsed.services) {
+          Object.keys(parsed.services).forEach(function(k) {
+            if (mergedServices[k]) {
+              mergedServices[k] = Object.assign({}, mergedServices[k], parsed.services[k]);
+            }
+          });
+        }
+        return {
+          adminPassword: parsed.adminPassword || DEFAULT_CONFIG.adminPassword,
+          mainUrl: parsed.mainUrl || DEFAULT_CONFIG.mainUrl,
+          services: mergedServices
         };
-
-        var initRes = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,webViewLink', {
-          method: 'POST',
-          headers: {
-            'Authorization': 'Bearer ' + driveAccessToken,
-            'Content-Type': 'application/json; charset=UTF-8',
-            'X-Upload-Content-Type': metadata.mimeType,
-            'X-Upload-Content-Length': String(rec.blob.size)
-          },
-          body: JSON.stringify(metadata)
-        });
-
-        if (!initRes.ok) {
-          throw new Error('업로드 세션 시작 실패 (' + initRes.status + ')');
-        }
-
-        var uploadUrl = initRes.headers.get('Location');
-        if (!uploadUrl) {
-          throw new Error('업로드 주소를 받지 못했습니다.');
-        }
-
-        var uploadedFile = await new Promise(function(resolve, reject) {
-          var xhr = new XMLHttpRequest();
-          xhr.open('PUT', uploadUrl, true);
-          xhr.setRequestHeader('Content-Type', metadata.mimeType);
-
-          xhr.upload.onprogress = function(ev) {
-            if (ev.lengthComputable && ev.total > 0) {
-              rec.uploadProgress = Math.min(99, Math.round((ev.loaded / ev.total) * 100));
-              var bar = document.getElementById('rec-progress-bar-' + rec.id);
-              var pct = document.getElementById('rec-progress-pct-' + rec.id);
-              if (bar) bar.style.width = rec.uploadProgress + '%';
-              if (pct) pct.textContent = '구글 드라이브 업로드 중 ' + rec.uploadProgress + '%';
-            }
-          };
-
-          xhr.onload = function() {
-            if (xhr.status >= 200 && xhr.status < 300) {
-              try { resolve(JSON.parse(xhr.responseText)); }
-              catch (e) { resolve({}); }
-            } else {
-              reject(new Error('업로드 오류 (코드 ' + xhr.status + ')'));
-            }
-          };
-          xhr.onerror = function() { reject(new Error('네트워크 오류로 업로드가 중단되었습니다.')); };
-          xhr.send(rec.blob);
-        });
-
-        rec.uploadState = 'done';
-        rec.uploadProgress = 100;
-        rec.driveFileId = uploadedFile.id || '';
-        rec.driveLink = uploadedFile.webViewLink || (rec.driveFileId ? ('https://drive.google.com/file/d/' + rec.driveFileId + '/view') : 'https://drive.google.com');
-        renderRecordingsList();
-        showToast('구글 드라이브 [' + folderName + '] 폴더에 저장 완료되었습니다!', 'amber');
-      } catch (err) {
-        rec.uploadState = 'error';
-        rec.uploadError = err.message || '업로드 실패';
-        renderRecordingsList();
-        showToast('드라이브 업로드 실패: ' + rec.uploadError, 'rose');
-      }
-    }
-
-    async function shareAndCopyDriveLink(recId) {
-      var rec = savedRecordings.find(function(r) { return r.id === recId; });
-      if (!rec || !rec.driveFileId) return;
-
-      if (isDriveConnected()) {
-        try {
-          await fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(rec.driveFileId) + '/permissions', {
-            method: 'POST',
-            headers: {
-              'Authorization': 'Bearer ' + driveAccessToken,
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ role: 'reader', type: 'anyone' })
-          });
-        } catch (e) {}
-      }
-
-      var link = rec.driveLink || ('https://drive.google.com/file/d/' + rec.driveFileId + '/view');
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(link).then(function() {
-          showToast('학생에게 보낼 구글 드라이브 복습 링크가 복사되었습니다!', 'amber');
-        });
-      } else {
-        prompt('아래 복습 영상 링크를 복사해 학생에게 보내세요:', link);
-      }
-    }
-
-    /* ---------- 시계 & 타이머 ---------- */
-    function getElapsedMs() {
-      return timerState.running && timerState.startedAt
-        ? timerState.elapsedMs + (Date.now() - timerState.startedAt)
-        : timerState.elapsedMs;
-    }
-    function startClassTimer() {
-      if (timerState.running) return;
-      timerState.running = true;
-      timerState.startedAt = Date.now();
-    }
-    function pauseClassTimer() {
-      if (!timerState.running) return;
-      timerState.elapsedMs = getElapsedMs();
-      timerState.running = false;
-      timerState.startedAt = null;
-    }
-    setInterval(function() {
-      var clockEl = document.getElementById('live-clock');
-      var timerEl = document.getElementById('class-timer-display');
-      if (clockEl) clockEl.textContent = formatAmPmTime(new Date());
-      if (timerEl) timerEl.textContent = formatDuration(getElapsedMs());
-    }, 500);
-
-    /* ---------- 수업 녹화하기 기능 ---------- */
-    function handleRecordButtonClick() {
-      if (isRecording) {
-        stopClassRecording();
-        return;
-      }
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia || typeof MediaRecorder === 'undefined') {
-        alert('현재 기기나 브라우저에서는 웹 녹화를 지원하지 않습니다. PC 크롬 또는 엣지 브라우저에서 이용해 주세요.');
-        return;
-      }
-      updateDriveStatusUi();
-      document.getElementById('record-guide-modal').classList.remove('hidden');
-    }
-
-    function closeRecordGuideModal() {
-      document.getElementById('record-guide-modal').classList.add('hidden');
-    }
-
-    function getBestRecorderMimeType() {
-      var candidates = [
-        'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
-        'video/mp4',
-        'video/webm;codecs=vp9,opus',
-        'video/webm;codecs=vp8,opus',
-        'video/webm'
-      ];
-      for (var i = 0; i < candidates.length; i++) {
-        if (MediaRecorder.isTypeSupported(candidates[i])) return candidates[i];
-      }
-      return '';
-    }
-
-    function getRecElapsedMs() {
-      if (!isRecording) return recElapsedMs;
-      if (isRecPaused || !recStartedAt) return recElapsedMs;
-      return recElapsedMs + (Date.now() - recStartedAt);
-    }
-
-    async function startClassRecording() {
-      closeRecordGuideModal();
-
-      try {
-        recDisplayStream = await navigator.mediaDevices.getDisplayMedia({
-          video: { frameRate: { ideal: 20, max: 24 } },
-          audio: true,
-          preferCurrentTab: true
-        });
       } catch (e) {
-        return;
-      }
-
-      try {
-        recMicStream = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
-        });
-      } catch (micErr) {
-        recMicStream = null;
-      }
-
-      var combinedStream = new MediaStream();
-      var videoTracks = recDisplayStream.getVideoTracks();
-      videoTracks.forEach(function(t) { combinedStream.addTrack(t); });
-
-      var displayAudioTracks = recDisplayStream.getAudioTracks();
-      var micAudioTracks = recMicStream ? recMicStream.getAudioTracks() : [];
-
-      if (displayAudioTracks.length > 0 && micAudioTracks.length > 0) {
-        try {
-          var AudioContextClass = window.AudioContext || window.webkitAudioContext;
-          recAudioCtx = new AudioContextClass();
-          var dest = recAudioCtx.createMediaStreamDestination();
-
-          var dispSrc = recAudioCtx.createMediaStreamSource(new MediaStream(displayAudioTracks));
-          var micSrc = recAudioCtx.createMediaStreamSource(new MediaStream(micAudioTracks));
-          dispSrc.connect(dest);
-          micSrc.connect(dest);
-
-          dest.stream.getAudioTracks().forEach(function(t) { combinedStream.addTrack(t); });
-        } catch (audioMixErr) {
-          displayAudioTracks.forEach(function(t) { combinedStream.addTrack(t); });
-        }
-      } else if (displayAudioTracks.length > 0) {
-        displayAudioTracks.forEach(function(t) { combinedStream.addTrack(t); });
-      } else if (micAudioTracks.length > 0) {
-        micAudioTracks.forEach(function(t) { combinedStream.addTrack(t); });
-      }
-
-      var mimeType = getBestRecorderMimeType();
-      var options = mimeType ? { mimeType: mimeType, videoBitsPerSecond: 1200000 } : {};
-      recordedChunks = [];
-
-      try {
-        mediaRecorder = new MediaRecorder(combinedStream, options);
-      } catch (recErr) {
-        cleanupRecordingStreams();
-        alert('녹화를 시작할 수 없습니다: ' + recErr.message);
-        return;
-      }
-
-      var startTimeSnapshot = new Date();
-      mediaRecorder.ondataavailable = function(event) {
-        if (event.data && event.data.size > 0) {
-          recordedChunks.push(event.data);
-        }
-      };
-
-      mediaRecorder.onstop = function() {
-        var finalDuration = getRecElapsedMs();
-        var usedMime = (mediaRecorder && mediaRecorder.mimeType) || mimeType || 'video/webm';
-        var isMp4 = usedMime.indexOf('mp4') !== -1;
-        var ext = isMp4 ? 'mp4' : 'webm';
-        var blob = new Blob(recordedChunks, { type: usedMime });
-
-        cleanupRecordingStreams();
-        isRecording = false;
-        isRecPaused = false;
-        if (recTimerInterval) { clearInterval(recTimerInterval); recTimerInterval = null; }
-        syncRecordingPresence(false);
-        updateRecordingUi();
-
-        if (blob.size > 0) {
-          var stamp = formatDateYMD(startTimeSnapshot) + '_' +
-            String(startTimeSnapshot.getHours()).padStart(2, '0') +
-            String(startTimeSnapshot.getMinutes()).padStart(2, '0');
-          var fileName = '화상과외_' + currentRoomId + '_' + stamp + '.' + ext;
-          var blobUrl = URL.createObjectURL(blob);
-
-          var recObj = {
-            id: Date.now(),
-            name: fileName,
-            mimeType: usedMime,
-            blob: blob,
-            url: blobUrl,
-            sizeText: formatFileSize(blob.size),
-            durationText: formatMinSec(finalDuration),
-            savedAt: formatAmPmShort(new Date()),
-            uploadState: 'idle',
-            uploadProgress: 0,
-            uploadError: '',
-            driveFileId: '',
-            driveLink: ''
-          };
-          savedRecordings.unshift(recObj);
-          renderRecordingsList();
-
-          var recSec = document.getElementById('recordings-section');
-          if (recSec) recSec.scrollIntoView({ behavior: 'smooth', block: 'center' });
-
-          if (isDriveConnected()) {
-            uploadRecordingById(recObj.id);
-          } else {
-            showToast('녹화가 완료되었습니다. 아래 [구글 드라이브에 올리기]를 눌러 저장하세요.', 'amber');
-          }
-        }
-      };
-
-      if (videoTracks[0]) {
-        videoTracks[0].onended = function() {
-          if (isRecording) stopClassRecording();
-        };
-      }
-
-      mediaRecorder.start(1000);
-      isRecording = true;
-      isRecPaused = false;
-      recElapsedMs = 0;
-      recStartedAt = Date.now();
-
-      if (recTimerInterval) clearInterval(recTimerInterval);
-      recTimerInterval = setInterval(updateRecordingUi, 500);
-
-      syncRecordingPresence(true);
-      updateRecordingUi();
-
-      if (displayAudioTracks.length === 0) {
-        showToast('녹화가 시작되었습니다. (학생 소리까지 녹음하려면 탭 오디오 공유를 켜주세요)', 'amber');
-      } else {
-        showToast('수업 녹화가 시작되었습니다. (화면 + 양쪽 목소리 녹음 중)', 'rose');
+        return JSON.parse(JSON.stringify(DEFAULT_CONFIG));
       }
     }
 
-    function togglePauseRecording() {
-      if (!isRecording || !mediaRecorder) return;
-      if (!isRecPaused) {
-        if (mediaRecorder.state === 'recording') {
-          mediaRecorder.pause();
-          recElapsedMs = getRecElapsedMs();
-          recStartedAt = null;
-          isRecPaused = true;
-          updateRecordingUi();
-          showToast('수업 녹화를 일시정지했습니다.');
-        }
-      } else {
-        if (mediaRecorder.state === 'paused') {
-          mediaRecorder.resume();
-          recStartedAt = Date.now();
-          isRecPaused = false;
-          updateRecordingUi();
-          showToast('수업 녹화를 이어서 진행합니다.');
-        }
-      }
-    }
+    function syncUrlLabels() {
+      var mUrl = portalConfig.mainUrl || 'https://jymain.vercel.app/';
+      ['header-main-link', 'bar-main-link', 'banner-main-link'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) el.href = mUrl;
+      });
+      var mLabel = document.getElementById('main-url-label');
+      if (mLabel) mLabel.textContent = '● ' + mUrl;
 
-    function stopClassRecording() {
-      if (!isRecording || !mediaRecorder) return;
-      try {
-        if (mediaRecorder.state !== 'inactive') {
-          mediaRecorder.stop();
-        }
-      } catch (e) {
-        cleanupRecordingStreams();
-        isRecording = false;
-        isRecPaused = false;
-        syncRecordingPresence(false);
-        updateRecordingUi();
-      }
-    }
-
-    function cleanupRecordingStreams() {
-      if (recDisplayStream) {
-        recDisplayStream.getTracks().forEach(function(t) { t.stop(); });
-        recDisplayStream = null;
-      }
-      if (recMicStream) {
-        recMicStream.getTracks().forEach(function(t) { t.stop(); });
-        recMicStream = null;
-      }
-      if (recAudioCtx) {
-        try { recAudioCtx.close(); } catch (e) {}
-        recAudioCtx = null;
-      }
-    }
-
-    function syncRecordingPresence(active) {
-      if (!isFirebaseReady || !db) return;
-      var recRef = roomRef('recording');
-      if (active) {
-        recRef.set({ active: true, by: getMyName() || '선생님', ts: Date.now() }).catch(function() {});
-        recordDisconnectRef = recRef.onDisconnect();
-        recordDisconnectRef.set({ active: false, by: '' });
-      } else {
-        if (recordDisconnectRef) { try { recordDisconnectRef.cancel(); } catch (e) {} recordDisconnectRef = null; }
-        recRef.set({ active: false, by: '' }).catch(function() {});
-      }
-    }
-
-    function updateRecordingUi() {
-      var recBtn = document.getElementById('ctrl-rec-btn');
-      var recDot = document.getElementById('ctrl-rec-dot');
-      var recLabel = document.getElementById('ctrl-rec-label');
-      var pauseBtn = document.getElementById('ctrl-rec-pause-btn');
-      var pauseLabel = document.getElementById('ctrl-rec-pause-label');
-      var stagePill = document.getElementById('stage-rec-pill');
-      var stageDot = document.getElementById('stage-rec-dot');
-      var stageText = document.getElementById('stage-rec-text');
-
-      var remoteRecActive = Boolean(roomState.recording && roomState.recording.active);
-
-      if (isRecording) {
-        var timeStr = formatMinSec(getRecElapsedMs());
-        recBtn.className = 'meet-dock-btn inline-flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-sm cursor-pointer';
-        recDot.className = 'w-2.5 h-2.5 rounded-sm bg-white';
-        recLabel.textContent = '녹화 중지 ' + timeStr;
-        pauseBtn.classList.remove('hidden');
-        pauseLabel.textContent = isRecPaused ? '녹화 재개' : '일시정지';
-
-        stagePill.classList.remove('hidden');
-        stageDot.className = isRecPaused ? 'w-2 h-2 rounded-full bg-amber-400' : 'w-2 h-2 rounded-full bg-rose-500 dot-pulse';
-        stageText.textContent = (isRecPaused ? '녹화 일시정지 ' : '녹화 중 ') + timeStr;
-      } else {
-        recBtn.className = 'meet-dock-btn inline-flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-white/10 hover:bg-rose-600/80 text-white text-xs font-semibold cursor-pointer';
-        recDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
-        recLabel.textContent = '수업 녹화';
-        pauseBtn.classList.add('hidden');
-
-        if (remoteRecActive) {
-          stagePill.classList.remove('hidden');
-          stageDot.className = 'w-2 h-2 rounded-full bg-rose-500 dot-pulse';
-          stageText.textContent = (roomState.recording.by || '선생님') + ' 녹화 중';
-        } else {
-          stagePill.classList.add('hidden');
-        }
-      }
-    }
-
-    function renderRecordingsList() {
-      var section = document.getElementById('recordings-section');
-      var listEl = document.getElementById('recordings-list');
-      if (savedRecordings.length === 0) {
-        section.classList.add('hidden');
-        return;
-      }
-      section.classList.remove('hidden');
-
-      listEl.innerHTML = savedRecordings.map(function(rec) {
-        var progressHtml = '';
-        var actionButtons = '';
-
-        if (rec.uploadState === 'uploading') {
-          progressHtml = '<div class="mt-2 space-y-1">' +
-            '<div class="flex items-center justify-between text-[11px] font-bold text-indigo-700">' +
-              '<span id="rec-progress-pct-' + rec.id + '">구글 드라이브 업로드 중 ' + rec.uploadProgress + '%</span>' +
-              '<span>창을 닫지 마세요</span>' +
-            '</div>' +
-            '<div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden">' +
-              '<div id="rec-progress-bar-' + rec.id + '" class="h-full bg-indigo-600 transition-all duration-200" style="width:' + rec.uploadProgress + '%"></div>' +
-            '</div>' +
-          '</div>';
-        } else if (rec.uploadState === 'done') {
-          progressHtml = '<p class="text-[11px] font-bold text-emerald-600 mt-1">구글 드라이브 저장 완료</p>';
-          actionButtons =
-            '<a href="' + escapeHtml(rec.driveLink) + '" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">드라이브에서 열기</a>' +
-            '<button type="button" onclick="shareAndCopyDriveLink(' + rec.id + ')" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold cursor-pointer">학생 공유 링크 복사</button>';
-        } else {
-          if (rec.uploadState === 'error') {
-            progressHtml = '<p class="text-[11px] font-bold text-rose-600 mt-1">업로드 오류: ' + escapeHtml(rec.uploadError) + '</p>';
-          }
-          actionButtons =
-            '<button type="button" onclick="uploadRecordingById(' + rec.id + ')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">구글 드라이브에 올리기</button>' +
-            '<a href="' + rec.url + '" download="' + escapeHtml(rec.name) + '" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 text-xs font-semibold">PC 백업</a>';
-        }
-
-        return '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">' +
-          '<div class="flex flex-wrap items-center justify-between gap-2">' +
-            '<div class="min-w-0">' +
-              '<p class="text-xs sm:text-sm font-bold text-slate-800 truncate">' + escapeHtml(rec.name) + '</p>' +
-              '<p class="text-[11px] text-slate-500 mt-0.5">녹화 길이 ' + escapeHtml(rec.durationText) + ' · ' + escapeHtml(rec.sizeText) + ' · ' + escapeHtml(rec.savedAt) + '</p>' +
-            '</div>' +
-            '<div class="flex flex-wrap items-center gap-1.5 shrink-0">' +
-              '<button type="button" onclick="playSavedRecording(' + rec.id + ')" title="녹화 영상을 바로 재생합니다" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-800 text-xs font-semibold cursor-pointer">재생</button>' +
-              actionButtons +
-            '</div>' +
-          '</div>' +
-          progressHtml +
-        '</div>';
-      }).join('');
-    }
-
-    function playSavedRecording(id) {
-      var item = savedRecordings.find(function(r) { return r.id === id; });
-      if (!item) return;
-      var wrap = document.getElementById('recording-player-wrap');
-      var vid = document.getElementById('recording-preview-video');
-      vid.src = item.url;
-      wrap.classList.remove('hidden');
-      vid.play().catch(function() {});
-      wrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-
-    /* ---------- 사용자 장치 설정 (카메라 · 마이크 · 스피커 한글 UI) ---------- */
-    var devicePrefs = {
-      videoDevice: 'default',
-      audioDevice: 'default',
-      audioOutput: 'default'
-    };
-
-    function openDeviceSettingsModal() {
-      document.getElementById('device-settings-modal').classList.remove('hidden');
-      loadMediaDeviceList(false);
-    }
-
-    function closeDeviceSettingsModal() {
-      document.getElementById('device-settings-modal').classList.add('hidden');
-    }
-
-    async function loadMediaDeviceList(requestPerm) {
-      var vSel = document.getElementById('select-video-source');
-      var aSel = document.getElementById('select-audio-source');
-      var oSel = document.getElementById('select-audio-output');
-      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
-
-      try {
-        if (requestPerm) {
-          try {
-            var tmp = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-            tmp.getTracks().forEach(function(t) { t.stop(); });
-          } catch (permErr) {}
-        }
-        var devices = await navigator.mediaDevices.enumerateDevices();
-        var cams = devices.filter(function(d) { return d.kind === 'videoinput'; });
-        var mics = devices.filter(function(d) { return d.kind === 'audioinput'; });
-        var spks = devices.filter(function(d) { return d.kind === 'audiooutput'; });
-
-        vSel.innerHTML = '<option value="default">기본 카메라 자동 선택</option>' +
-          cams.map(function(d, idx) {
-            var label = d.label ? d.label : ('카메라 ' + (idx + 1));
-            var val = d.label || d.deviceId;
-            return '<option value="' + escapeHtml(val) + '">' + escapeHtml(label) + '</option>';
-          }).join('') +
-          '<option value="none">카메라 사용 안 함</option>';
-
-        aSel.innerHTML = '<option value="default">기본 마이크 자동 선택</option>' +
-          mics.map(function(d, idx) {
-            var label = d.label ? d.label : ('마이크 ' + (idx + 1));
-            var val = d.label || d.deviceId;
-            return '<option value="' + escapeHtml(val) + '">' + escapeHtml(label) + '</option>';
-          }).join('') +
-          '<option value="none">마이크 사용 안 함</option>';
-
-        oSel.innerHTML = '<option value="default">기본 스피커 (스피커 1)</option>' +
-          spks.map(function(d, idx) {
-            var label = d.label ? d.label : ('스피커 ' + (idx + 1));
-            var val = d.label || d.deviceId;
-            return '<option value="' + escapeHtml(val) + '">' + escapeHtml(label) + '</option>';
-          }).join('');
-
-        vSel.value = devicePrefs.videoDevice || 'default';
-        aSel.value = devicePrefs.audioDevice || 'default';
-        oSel.value = devicePrefs.audioOutput || 'default';
-        if (!vSel.value) vSel.value = 'default';
-        if (!aSel.value) aSel.value = 'default';
-        if (!oSel.value) oSel.value = 'default';
-      } catch (e) {}
-    }
-
-    function playSpeakerTestTone() {
-      try {
-        var AudioCtx = window.AudioContext || window.webkitAudioContext;
-        var ctx = new AudioCtx();
-        var osc = ctx.createOscillator();
-        var gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(523.25, ctx.currentTime);
-        osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.16);
-        gain.gain.setValueAtTime(0.18, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.48);
-        setTimeout(function() { try { ctx.close(); } catch (e) {} }, 600);
-        showToast('테스트 알림음을 재생했습니다. 소리가 들리는지 확인해 주세요.');
-      } catch (e) {
-        alert('스피커 테스트를 실행할 수 없습니다.');
-      }
-    }
-
-    function applyDeviceSettings() {
-      devicePrefs.videoDevice = document.getElementById('select-video-source').value || 'default';
-      devicePrefs.audioDevice = document.getElementById('select-audio-source').value || 'default';
-      devicePrefs.audioOutput = document.getElementById('select-audio-output').value || 'default';
-
-      isCamOn = (devicePrefs.videoDevice !== 'none');
-      isMicOn = (devicePrefs.audioDevice !== 'none');
-      closeDeviceSettingsModal();
-      updateDockButtonsUi();
-
-      if (isInCall) {
-        reconnectStreams();
-        showToast('선택한 카메라·마이크 설정으로 다시 연결했습니다.');
-      } else {
-        showToast('장치 설정이 저장되었습니다. 수업 시작 시 바로 적용됩니다.');
-      }
-    }
-
-    /* ---------- 클린 화상 엔진 URL 생성 (한국어 UI 강제 적용: ln=ko) ---------- */
-    function buildPushCamUrl(streamId) {
-      var url = 'https://vdo.ninja/?push=' + encodeURIComponent(streamId) +
-        '&ln=ko&webcam&autostart&cleanoutput&noheader&mirror&quality=1';
-      if (devicePrefs.videoDevice === 'none') {
-        url += '&novideo';
-      } else if (devicePrefs.videoDevice && devicePrefs.videoDevice !== 'default') {
-        url += '&videodevice=' + encodeURIComponent(devicePrefs.videoDevice);
-      }
-      if (devicePrefs.audioDevice === 'none') {
-        url += '&noaudio';
-      } else if (devicePrefs.audioDevice && devicePrefs.audioDevice !== 'default') {
-        url += '&audiodevice=' + encodeURIComponent(devicePrefs.audioDevice);
-      }
-      return url;
-    }
-
-    function buildViewUrl(streamId, isScreen) {
-      var url = 'https://vdo.ninja/?view=' + encodeURIComponent(streamId) +
-        '&ln=ko&cleanoutput&noheader&transparent&autoplay' + (isScreen ? '' : '&cover');
-      if (!isScreen && devicePrefs.audioOutput && devicePrefs.audioOutput !== 'default') {
-        url += '&sink=' + encodeURIComponent(devicePrefs.audioOutput);
-      }
-      return url;
-    }
-
-    /* ---------- 100% 한글 자체 화면 공유 엔진 (외부 영문 화면 완전 제거) ---------- */
-    function checkWebpSupport() {
-      if (screenWebpSupported !== null) return screenWebpSupported;
-      try {
-        var c = document.createElement('canvas');
-        c.width = 2; c.height = 2;
-        screenWebpSupported = c.toDataURL('image/webp').indexOf('data:image/webp') === 0;
-      } catch (e) {
-        screenWebpSupported = false;
-      }
-      return screenWebpSupported;
-    }
-
-    function detectFrameChange(videoEl) {
-      if (!screenDiffCanvas) {
-        screenDiffCanvas = document.createElement('canvas');
-        screenDiffCanvas.width = 48;
-        screenDiffCanvas.height = 27;
-        screenDiffCtx = screenDiffCanvas.getContext('2d', { willReadFrequently: true });
-      }
-      screenDiffCtx.drawImage(videoEl, 0, 0, 48, 27);
-      var data = screenDiffCtx.getImageData(0, 0, 48, 27).data;
-      if (!lastDiffPixels) {
-        lastDiffPixels = new Uint8ClampedArray(data);
-        return true;
-      }
-      var changed = 0;
-      var total = 48 * 27;
-      for (var i = 0; i < data.length; i += 4) {
-        var dr = Math.abs(data[i] - lastDiffPixels[i]);
-        var dg = Math.abs(data[i + 1] - lastDiffPixels[i + 1]);
-        var dbv = Math.abs(data[i + 2] - lastDiffPixels[i + 2]);
-        if (dr + dg + dbv > 28) changed++;
-      }
-      if (changed > Math.max(4, total * 0.004)) {
-        lastDiffPixels = new Uint8ClampedArray(data);
-        return true;
-      }
-      return false;
-    }
-
-    function captureScreenDataUrl(videoEl) {
-      var vw = videoEl.videoWidth || 1280;
-      var vh = videoEl.videoHeight || 720;
-      var maxW = 1280;
-      var scale = vw > maxW ? (maxW / vw) : 1;
-      var tw = Math.max(320, Math.round(vw * scale));
-      var th = Math.max(180, Math.round(vh * scale));
-
-      if (!screenCaptureCanvas) {
-        screenCaptureCanvas = document.createElement('canvas');
-        screenCaptureCtx = screenCaptureCanvas.getContext('2d');
-      }
-      if (screenCaptureCanvas.width !== tw || screenCaptureCanvas.height !== th) {
-        screenCaptureCanvas.width = tw;
-        screenCaptureCanvas.height = th;
-      }
-      screenCaptureCtx.drawImage(videoEl, 0, 0, tw, th);
-
-      var useWebp = checkWebpSupport();
-      var quality = 0.74;
-      var out = screenCaptureCanvas.toDataURL(useWebp ? 'image/webp' : 'image/jpeg', quality);
-      if (out.length > 260000) {
-        out = screenCaptureCanvas.toDataURL(useWebp ? 'image/webp' : 'image/jpeg', 0.56);
-      }
-      return out;
-    }
-
-    function startScreenFrameLoop() {
-      stopScreenFrameLoop();
-      screenFrameLoopActive = true;
-      lastDiffPixels = null;
-      lastFrameSentAt = 0;
-      screenForceNextFrame = true;
-
-      var tick = async function() {
-        if (!screenFrameLoopActive || !isLocalSharing || !localScreenStream) return;
-        var videoEl = document.getElementById('local-screen-video');
-
-        if (!screenRtcConnected && videoEl && videoEl.readyState >= 2 && videoEl.videoWidth > 0 && isFirebaseReady && db) {
-          var now = Date.now();
-          var needsHeartbeat = (now - lastFrameSentAt) > 6000;
-          var changed = screenForceNextFrame || needsHeartbeat || detectFrameChange(videoEl);
-
-          if (changed) {
-            screenForceNextFrame = false;
-            try {
-              var dataUrl = captureScreenDataUrl(videoEl);
-              screenFrameSeq += 1;
-              lastFrameSentAt = Date.now();
-              await roomRef('screenFrame').set({
-                sessionId: myScreenSessionId,
-                seq: screenFrameSeq,
-                ts: lastFrameSentAt,
-                img: dataUrl
-              });
-            } catch (err) {}
-          }
-        }
-
-        if (screenFrameLoopActive) {
-          screenFrameTimer = setTimeout(tick, screenRtcConnected ? 1500 : 280);
-        }
-      };
-      screenFrameTimer = setTimeout(tick, 180);
-    }
-
-    function stopScreenFrameLoop() {
-      screenFrameLoopActive = false;
-      if (screenFrameTimer) {
-        clearTimeout(screenFrameTimer);
-        screenFrameTimer = null;
-      }
-      lastDiffPixels = null;
-    }
-
-    function cleanupScreenRtc() {
-      screenRtcConnected = false;
-      screenRtcCleanupFns.forEach(function(fn) { try { fn(); } catch (e) {} });
-      screenRtcCleanupFns = [];
-      if (screenPc) {
-        try {
-          screenPc.ontrack = null;
-          screenPc.onicecandidate = null;
-          screenPc.oniceconnectionstatechange = null;
-          screenPc.close();
-        } catch (e) {}
-        screenPc = null;
-      }
-      var rVid = document.getElementById('remote-screen-video');
-      if (rVid) {
-        rVid.srcObject = null;
-        rVid.classList.add('hidden');
-      }
-    }
-
-    function startTeacherScreenRtc(sessionId) {
-      cleanupScreenRtc();
-      if (!isFirebaseReady || !db || !localScreenStream) return;
-      var reqRef = roomRef('screenRtc/' + sessionId + '/viewerReady');
-      var lastReq = null;
-      var onViewerReady = async function(snap) {
-        var reqTs = snap.val();
-        if (!reqTs || reqTs === lastReq || !isLocalSharing || !localScreenStream) return;
-        lastReq = reqTs;
-        screenForceNextFrame = true;
-
-        try {
-          if (screenPc) { try { screenPc.close(); } catch (e) {} }
-          screenRtcConnected = false;
-          screenPc = new RTCPeerConnection({
-            iceServers: [
-              { urls: 'stun:stun.l.google.com:19302' },
-              { urls: 'stun:stun1.l.google.com:19302' }
-            ]
-          });
-          localScreenStream.getVideoTracks().forEach(function(t) {
-            screenPc.addTrack(t, localScreenStream);
-          });
-          var rtcBase = roomRef('screenRtc/' + sessionId);
-          await Promise.all([
-            rtcBase.child('offer').remove(),
-            rtcBase.child('answer').remove(),
-            rtcBase.child('tCand').remove(),
-            rtcBase.child('sCand').remove()
-          ]);
-
-          var peer = screenPc;
-          peer.onicecandidate = function(e) {
-            if (e.candidate && screenPc === peer) {
-              rtcBase.child('tCand').push(e.candidate.toJSON());
-            }
-          };
-          peer.oniceconnectionstatechange = function() {
-            if (screenPc !== peer) return;
-            var st = peer.iceConnectionState;
-            screenRtcConnected = (st === 'connected' || st === 'completed');
-            if (!screenRtcConnected) screenForceNextFrame = true;
-          };
-
-          var offer = await peer.createOffer();
-          if (screenPc !== peer) return;
-          await peer.setLocalDescription(offer);
-          await rtcBase.child('offer').set({ type: offer.type, sdp: offer.sdp });
-
-          var ansRef = rtcBase.child('answer');
-          var onAns = async function(aSnap) {
-            var ans = aSnap.val();
-            if (screenPc !== peer || !ans || !ans.sdp || peer.currentRemoteDescription) return;
-            try { await peer.setRemoteDescription(new RTCSessionDescription(ans)); } catch (e) {}
-          };
-          ansRef.on('value', onAns);
-
-          var sCandRef = rtcBase.child('sCand');
-          var onSCand = function(cSnap) {
-            var c = cSnap.val();
-            if (screenPc !== peer || !c) return;
-            peer.addIceCandidate(new RTCIceCandidate(c)).catch(function() {});
-          };
-          sCandRef.on('child_added', onSCand);
-
-          screenRtcCleanupFns.push(function() {
-            ansRef.off('value', onAns);
-            sCandRef.off('child_added', onSCand);
-          });
-        } catch (e) {}
-      };
-      reqRef.on('value', onViewerReady);
-      screenRtcCleanupFns.push(function() { reqRef.off('value', onViewerReady); });
-    }
-
-    var activeViewerScreenSession = '';
-    function startViewerScreenRtc(sessionId) {
-      if (!sessionId || activeViewerScreenSession === sessionId) return;
-      cleanupScreenRtc();
-      activeViewerScreenSession = sessionId;
-      if (!isFirebaseReady || !db) return;
-
-      var rtcBase = roomRef('screenRtc/' + sessionId);
-      var offerRef = rtcBase.child('offer');
-      var onOffer = async function(snap) {
-        var offer = snap.val();
-        if (!offer || !offer.sdp || activeViewerScreenSession !== sessionId) return;
-        try {
-          if (screenPc) { try { screenPc.close(); } catch (e) {} }
-          screenPc = new RTCPeerConnection({
-            iceServers: [
-              { urls: 'stun:stun.l.google.com:19302' },
-              { urls: 'stun:stun1.l.google.com:19302' }
-            ]
-          });
-          var peer = screenPc;
-          peer.ontrack = function(ev) {
-            var rVid = document.getElementById('remote-screen-video');
-            var rImg = document.getElementById('remote-screen-img');
-            var loading = document.getElementById('screen-loading-overlay');
-            var st = (ev.streams && ev.streams[0]) ? ev.streams[0] : new MediaStream([ev.track]);
-            rVid.srcObject = st;
-            rVid.muted = true;
-            rVid.play().then(function() {
-              screenRtcConnected = true;
-              rVid.classList.remove('hidden');
-              if (rImg) rImg.classList.add('hidden');
-              if (loading) loading.classList.add('hidden');
-            }).catch(function() {});
-          };
-          peer.onicecandidate = function(e) {
-            if (e.candidate && screenPc === peer) {
-              rtcBase.child('sCand').push(e.candidate.toJSON());
-            }
-          };
-          peer.oniceconnectionstatechange = function() {
-            if (screenPc !== peer) return;
-            var st = peer.iceConnectionState;
-            if (st === 'failed' || st === 'disconnected' || st === 'closed') {
-              screenRtcConnected = false;
-              var rVid = document.getElementById('remote-screen-video');
-              var rImg = document.getElementById('remote-screen-img');
-              if (rVid) rVid.classList.add('hidden');
-              if (rImg && rImg.src) rImg.classList.remove('hidden');
-            }
-          };
-
-          var tCandRef = rtcBase.child('tCand');
-          var onTCand = function(cSnap) {
-            var c = cSnap.val();
-            if (screenPc !== peer || !c) return;
-            peer.addIceCandidate(new RTCIceCandidate(c)).catch(function() {});
-          };
-          tCandRef.on('child_added', onTCand);
-          screenRtcCleanupFns.push(function() { tCandRef.off('child_added', onTCand); });
-
-          await peer.setRemoteDescription(new RTCSessionDescription(offer));
-          var ans = await peer.createAnswer();
-          await peer.setLocalDescription(ans);
-          await rtcBase.child('answer').set({ type: ans.type, sdp: ans.sdp });
-        } catch (e) {}
-      };
-      offerRef.on('value', onOffer);
-      screenRtcCleanupFns.push(function() { offerRef.off('value', onOffer); });
-
-      rtcBase.child('viewerReady').set(Date.now()).catch(function() {});
-    }
-
-    async function detectLocalCameraAvailability() {
-      if (devicePrefs.videoDevice === 'none') return;
-      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
-      try {
-        var list = await navigator.mediaDevices.enumerateDevices();
-        var hasCam = list.some(function(d) { return d.kind === 'videoinput'; });
-        if (!hasCam) {
-          devicePrefs.videoDevice = 'none';
-          isCamOn = false;
-        }
-      } catch (e) {}
-    }
-
-    /* ---------- 구글 미트 레이아웃 제어 ---------- */
-    function setLayoutMode(mode) {
-      currentLayout = mode;
-      applyStageLayoutClass();
-    }
-
-    function applyStageLayoutClass() {
-      var grid = document.getElementById('meet-stage-grid');
-      if (!grid) return;
-
-      var shareActive = Boolean(isLocalSharing || (roomState.screenShare && roomState.screenShare.active));
-      var effectiveClass = 'mode-normal';
-
-      if (shareActive && currentLayout === 'meet') {
-        effectiveClass = 'mode-share';
-      } else if (currentLayout === 'split') {
-        effectiveClass = 'mode-split';
-      } else if (currentLayout === 'student') {
-        effectiveClass = 'mode-student-focus';
-      } else {
-        effectiveClass = 'mode-normal';
-      }
-
-      grid.className = 'stage-grid-meet ' + effectiveClass;
-
-      ['meet', 'split', 'student'].forEach(function(key) {
-        var btn = document.getElementById('layout-btn-' + key);
-        if (!btn) return;
-        btn.className = (key === currentLayout)
-          ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white transition cursor-pointer'
-          : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white transition cursor-pointer';
+      Object.keys(portalConfig.services).forEach(function(key) {
+        var el = document.getElementById('url-label-' + key);
+        if (el) el.textContent = '● ' + portalConfig.services[key].url;
       });
     }
 
-    function toggleStageFullscreen() {
-      var el = document.getElementById('video-stage-section');
-      if (!document.fullscreenElement) {
-        if (el.requestFullscreen) el.requestFullscreen();
-      } else {
-        if (document.exitFullscreen) document.exitFullscreen();
-      }
-    }
-
-    function toggleTileFullscreen(tileId) {
-      var el = document.getElementById(tileId);
-      if (!document.fullscreenElement) {
-        if (el.requestFullscreen) el.requestFullscreen();
-      } else {
-        if (document.exitFullscreen) document.exitFullscreen();
-      }
-    }
-
-    /* ---------- 스트림 동기화 ---------- */
-    function setIframeSrc(iframeId, url, cacheKey) {
-      var el = document.getElementById(iframeId);
-      if (!el) return;
-      if (cacheKey === 'teacher' && loadedTeacherUrl === url) return;
-      if (cacheKey === 'student' && loadedStudentUrl === url) return;
-
-      if (cacheKey === 'teacher') loadedTeacherUrl = url;
-      if (cacheKey === 'student') loadedStudentUrl = url;
-
-      if (!url) {
-        el.src = 'about:blank';
-        el.classList.add('hidden');
-      } else {
-        el.src = url;
-        el.classList.remove('hidden');
-      }
-    }
-
-    function syncAllVideoTiles() {
-      var teacher = roomState.participants.teacher;
-      var student = roomState.participants.student;
-      var share = roomState.screenShare || { active: false, streamId: '' };
-
-      var tOnline = Boolean(teacher && teacher.online && teacher.streamId);
-      var sOnline = Boolean(student && student.online && student.streamId);
-
-      var tStandby = document.getElementById('teacher-standby-overlay');
-      var tCamOff = document.getElementById('teacher-cam-off-overlay');
-      var tShield = document.getElementById('teacher-local-shield');
-      var tLabel = document.getElementById('teacher-tile-label');
-      var tDot = document.getElementById('teacher-tile-dot');
-
-      if (currentRole === 'teacher' && isInCall && myStreamId) {
-        setIframeSrc('iframe-teacher', buildPushCamUrl(myStreamId), 'teacher');
-        tStandby.classList.add('hidden');
-        tCamOff.classList.toggle('hidden', isCamOn);
-        tShield.classList.remove('hidden');
-        tLabel.textContent = getMyName() + ' (나)';
-        tDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 dot-pulse';
-      } else if (tOnline && isInCall) {
-        setIframeSrc('iframe-teacher', buildViewUrl(teacher.streamId, false), 'teacher');
-        tStandby.classList.add('hidden');
-        tCamOff.classList.toggle('hidden', teacher.camOn !== false);
-        tShield.classList.add('hidden');
-        tLabel.textContent = (teacher.name || '선생님') + ' (선생님)';
-        tDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 dot-pulse';
-      } else {
-        setIframeSrc('iframe-teacher', '', 'teacher');
-        tStandby.classList.remove('hidden');
-        tCamOff.classList.add('hidden');
-        tShield.classList.add('hidden');
-        tLabel.textContent = tOnline ? (teacher.name + ' 접속 중') : '선생님 대기';
-        tDot.className = 'w-1.5 h-1.5 rounded-full ' + (tOnline ? 'bg-emerald-400' : 'bg-slate-400');
-      }
-
-      var sStandby = document.getElementById('student-standby-overlay');
-      var sCamOff = document.getElementById('student-cam-off-overlay');
-      var sShield = document.getElementById('student-local-shield');
-      var sLabel = document.getElementById('student-tile-label');
-      var sDot = document.getElementById('student-tile-dot');
-
-      if (currentRole === 'student' && isInCall && myStreamId) {
-        setIframeSrc('iframe-student', buildPushCamUrl(myStreamId), 'student');
-        sStandby.classList.add('hidden');
-        sCamOff.classList.toggle('hidden', isCamOn);
-        sShield.classList.remove('hidden');
-        sLabel.textContent = getMyName() + ' (나)';
-        sDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 dot-pulse';
-      } else if (sOnline && isInCall) {
-        setIframeSrc('iframe-student', buildViewUrl(student.streamId, false), 'student');
-        sStandby.classList.add('hidden');
-        sCamOff.classList.toggle('hidden', student.camOn !== false);
-        sShield.classList.add('hidden');
-        sLabel.textContent = student.name || '학생';
-        sDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 dot-pulse';
-      } else {
-        setIframeSrc('iframe-student', '', 'student');
-        sStandby.classList.remove('hidden');
-        sCamOff.classList.add('hidden');
-        sShield.classList.add('hidden');
-        sLabel.textContent = sOnline ? (student.name + ' 접속 중') : '학생 대기';
-        sDot.className = 'w-1.5 h-1.5 rounded-full ' + (sOnline ? 'bg-emerald-400' : 'bg-slate-400');
-      }
-
-      var localScrVid = document.getElementById('local-screen-video');
-      var remoteScrVid = document.getElementById('remote-screen-video');
-      var remoteScrImg = document.getElementById('remote-screen-img');
-      var scrLoading = document.getElementById('screen-loading-overlay');
-      var changeScrBtn = document.getElementById('btn-change-screen-source');
-      var scrLabel = document.getElementById('screen-tile-status-label');
-
-      if (isLocalSharing && localScreenStream) {
-        if (localScrVid.srcObject !== localScreenStream) {
-          localScrVid.srcObject = localScreenStream;
-          localScrVid.play().catch(function() {});
-        }
-        localScrVid.classList.remove('hidden');
-        remoteScrVid.classList.add('hidden');
-        remoteScrImg.classList.add('hidden');
-        scrLoading.classList.add('hidden');
-        if (changeScrBtn) changeScrBtn.classList.remove('hidden');
-        if (scrLabel) scrLabel.textContent = '내 화면 공유 중';
-      } else if (share && share.active) {
-        localScrVid.classList.add('hidden');
-        if (changeScrBtn) changeScrBtn.classList.add('hidden');
-        if (scrLabel) scrLabel.textContent = (share.ownerName || '선생님') + ' 화면 공유 중';
-
-        if (share.sessionId && activeViewerScreenSession !== share.sessionId) {
-          startViewerScreenRtc(share.sessionId);
-        }
-
-        if (screenRtcConnected && remoteScrVid.srcObject) {
-          remoteScrVid.classList.remove('hidden');
-          remoteScrImg.classList.add('hidden');
-          scrLoading.classList.add('hidden');
-        } else if (remoteScrImg.getAttribute('src')) {
-          remoteScrVid.classList.add('hidden');
-          remoteScrImg.classList.remove('hidden');
-          scrLoading.classList.add('hidden');
-        } else {
-          remoteScrVid.classList.add('hidden');
-          remoteScrImg.classList.add('hidden');
-          scrLoading.classList.remove('hidden');
-        }
-      } else {
-        activeViewerScreenSession = '';
-        cleanupScreenRtc();
-        localScrVid.classList.add('hidden');
-        remoteScrVid.classList.add('hidden');
-        remoteScrImg.classList.add('hidden');
-        remoteScrImg.removeAttribute('src');
-        scrLoading.classList.add('hidden');
-        if (changeScrBtn) changeScrBtn.classList.add('hidden');
-      }
-
-      applyStageLayoutClass();
-    }
-
-    /* ---------- 수업 입장 / 퇴장 / 컨트롤 ---------- */
-    function publishMyPresence() {
-      if (!isFirebaseReady || !db || !isInCall) return;
-      var myPartRef = roomRef('participants/' + currentRole);
-      myPartRef.set({
-        name: getMyName() || (currentRole === 'teacher' ? '선생님' : '학생'),
-        role: currentRole,
-        online: true,
-        streamId: myStreamId,
-        camOn: isCamOn,
-        micOn: isMicOn,
-        ts: Date.now()
-      }).catch(function() {});
-      participantDisconnectRef = myPartRef.onDisconnect();
-      participantDisconnectRef.update({ online: false });
-    }
-
-    async function enterVideoRoom() {
-      var myName = getMyName();
-      if (!myName) {
-        alert('먼저 이름을 입력해 주세요.');
-        document.getElementById(currentRole === 'teacher' ? 'teacher-name-input' : 'stu-name-input').focus();
-        return;
-      }
-      if (currentRole === 'student') {
-        try { localStorage.setItem(LOCAL_NAME_KEY, myName); } catch (e) {}
-      }
-
-      isInCall = true;
-      isMicOn = (devicePrefs.audioDevice !== 'none');
-      isCamOn = (devicePrefs.videoDevice !== 'none');
-      await detectLocalCameraAvailability();
-      myStreamId = makeStreamId(currentRole === 'teacher' ? 't' : 's');
-      loadedTeacherUrl = '';
-      loadedStudentUrl = '';
-
-      startClassTimer();
-      updateDockButtonsUi();
-
-      var livePill = document.getElementById('stage-live-pill');
-      var liveDot = document.getElementById('stage-live-dot');
-      var liveText = document.getElementById('stage-live-text');
-      livePill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-600/90 text-white text-[11px] font-bold shrink-0';
-      liveDot.className = 'w-1.5 h-1.5 rounded-full bg-white dot-pulse';
-      liveText.textContent = '수업 중';
-
-      if (currentRole === 'student') {
-        document.getElementById('entry-card').classList.add('hidden');
-      }
-
-      var now = new Date();
-      if (isFirebaseReady && db) {
-        publishMyPresence();
-
-        if (currentRole === 'student') {
-          currentLogId = 'tlog_' + now.getTime() + '_' + Math.random().toString(36).slice(2, 6);
-          var logRef = db.ref(ROOT_PATH + '/logs/' + currentLogId);
-          await logRef.set({
-            id: currentLogId,
-            student: myName,
-            room: currentRoomId,
-            dateStr: formatDateYMD(now),
-            startTime: formatAmPmTime(now),
-            startTs: now.getTime(),
-            endTime: '',
-            endTs: null,
-            status: '수업 중'
-          });
-          logDisconnectRef = logRef.onDisconnect();
-          logDisconnectRef.update({ status: '종료됨', endTs: firebase.database.ServerValue.TIMESTAMP });
-        }
-      }
-
-      syncAllVideoTiles();
-      document.getElementById('video-stage-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-
-    async function leaveVideoRoom() {
-      if (isRecording) stopClassRecording();
-      if (isLocalSharing) stopScreenShare();
-      isInCall = false;
-      myStreamId = '';
-      pauseClassTimer();
-
-      setIframeSrc('iframe-teacher', '', 'teacher');
-      setIframeSrc('iframe-student', '', 'student');
-
-      document.getElementById('entry-card').classList.remove('hidden');
-
-      var livePill = document.getElementById('stage-live-pill');
-      var liveDot = document.getElementById('stage-live-dot');
-      var liveText = document.getElementById('stage-live-text');
-      livePill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 text-slate-300 text-[11px] font-bold shrink-0';
-      liveDot.className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
-      liveText.textContent = '수업 종료';
-
-      if (participantDisconnectRef) { try { await participantDisconnectRef.cancel(); } catch (e) {} participantDisconnectRef = null; }
-      if (logDisconnectRef) { try { await logDisconnectRef.cancel(); } catch (e) {} logDisconnectRef = null; }
-
-      if (isFirebaseReady && db) {
-        roomRef('participants/' + currentRole).update({ online: false }).catch(function() {});
-        if (currentLogId) {
-          var now = new Date();
-          db.ref(ROOT_PATH + '/logs/' + currentLogId).update({
-            endTime: formatAmPmTime(now),
-            endTs: now.getTime(),
-            status: '수업 완료'
-          }).catch(function() {});
-          currentLogId = null;
-        }
-      }
-
-      updateDockButtonsUi();
-      syncAllVideoTiles();
-      showToast('화상 수업이 종료되었습니다.', 'rose');
-    }
-
-    function sendToLocalIframe(payload) {
-      var id = currentRole === 'teacher' ? 'iframe-teacher' : 'iframe-student';
-      var el = document.getElementById(id);
-      if (el && el.contentWindow) {
-        try { el.contentWindow.postMessage(payload, '*'); } catch (e) {}
-      }
-    }
-
-    function toggleMic() {
-      if (!isInCall) return alert('먼저 화상 수업을 시작해 주세요.');
-      isMicOn = !isMicOn;
-      sendToLocalIframe({ mic: isMicOn });
-      if (isFirebaseReady && db) roomRef('participants/' + currentRole).update({ micOn: isMicOn }).catch(function() {});
-      updateDockButtonsUi();
-      showToast(isMicOn ? '마이크를 켰습니다.' : '마이크를 껐습니다.');
-    }
-
-    function toggleCamera() {
-      if (!isInCall) return alert('먼저 화상 수업을 시작해 주세요.');
-      isCamOn = !isCamOn;
-      sendToLocalIframe({ camera: isCamOn });
-      if (isFirebaseReady && db) roomRef('participants/' + currentRole).update({ camOn: isCamOn }).catch(function() {});
-      updateDockButtonsUi();
-      syncAllVideoTiles();
-      showToast(isCamOn ? '카메라를 켰습니다.' : '카메라를 껐습니다.');
-    }
-
-    function unmuteRemoteAudio() {
-      var remoteId = currentRole === 'teacher' ? 'iframe-student' : 'iframe-teacher';
-      var el = document.getElementById(remoteId);
-      if (el && el.contentWindow) {
-        try {
-          el.contentWindow.postMessage({ speaker: true, volume: 1.0, mute: false }, '*');
-        } catch (e) {}
-      }
-      showToast('상대방 소리를 켰습니다.');
-    }
-
-    async function startNativeScreenShare() {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-        alert('현재 기기에서는 화면 공유를 지원하지 않습니다. PC 크롬 또는 엣지 브라우저에서 이용해 주세요.');
-        return;
-      }
-      var stream = null;
-      try {
-        stream = await navigator.mediaDevices.getDisplayMedia({
-          video: { width: { ideal: 1440 }, height: { ideal: 900 }, frameRate: { ideal: 15, max: 20 } },
-          audio: false
-        });
-      } catch (e) {
-        return;
-      }
-
-      if (localScreenStream) {
-        localScreenStream.getTracks().forEach(function(t) { t.stop(); });
-      }
-      localScreenStream = stream;
-      isLocalSharing = true;
-      myScreenSessionId = 'scr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-      currentLayout = 'meet';
-
-      var vTrack = localScreenStream.getVideoTracks()[0];
-      if (vTrack) {
-        vTrack.onended = function() {
-          if (isLocalSharing) stopScreenShare();
-        };
-      }
-
-      var localScrVid = document.getElementById('local-screen-video');
-      localScrVid.srcObject = localScreenStream;
-      localScrVid.play().catch(function() {});
-
-      if (isFirebaseReady && db) {
-        var sRef = roomRef('screenShare');
-        await sRef.set({
-          active: true,
-          sessionId: myScreenSessionId,
-          owner: currentRole,
-          ownerName: getMyName() || '선생님',
-          ts: Date.now()
-        }).catch(function() {});
-        screenDisconnectRef = sRef.onDisconnect();
-        screenDisconnectRef.set({ active: false, sessionId: '' });
-      }
-
-      updateDockButtonsUi();
-      syncAllVideoTiles();
-      startScreenFrameLoop();
-      startTeacherScreenRtc(myScreenSessionId);
-      showToast('화면 공유가 시작되었습니다. 학생 화면에 실시간으로 표시됩니다.');
-    }
-
-    function toggleScreenShare() {
-      if (!isInCall) {
-        alert('먼저 [화상 수업 시작] 버튼을 눌러 수업방에 입장해 주세요.');
-        return;
-      }
-      if (!isLocalSharing) {
-        startNativeScreenShare();
-      } else {
-        stopScreenShare();
-      }
-    }
-
-    function switchSharedScreenWindow() {
-      startNativeScreenShare();
-    }
-
-    function stopScreenShare() {
-      stopScreenFrameLoop();
-      cleanupScreenRtc();
-      if (localScreenStream) {
-        localScreenStream.getTracks().forEach(function(t) { t.stop(); });
-        localScreenStream = null;
-      }
-      isLocalSharing = false;
-      myScreenSessionId = '';
-
-      var localScrVid = document.getElementById('local-screen-video');
-      if (localScrVid) {
-        localScrVid.srcObject = null;
-        localScrVid.classList.add('hidden');
-      }
-
-      if (screenDisconnectRef) { try { screenDisconnectRef.cancel(); } catch (e) {} screenDisconnectRef = null; }
-      if (isFirebaseReady && db) {
-        roomRef('screenShare').set({ active: false, sessionId: '' }).catch(function() {});
-        roomRef('screenFrame').remove().catch(function() {});
-      }
-      updateDockButtonsUi();
-      syncAllVideoTiles();
-      showToast('화면 공유를 종료했습니다.');
-    }
-
-    function reconnectStreams() {
-      if (!isInCall) return alert('먼저 수업에 입장해 주세요.');
-      loadedTeacherUrl = '';
-      loadedStudentUrl = '';
-      setIframeSrc('iframe-teacher', '', 'teacher');
-      setIframeSrc('iframe-student', '', 'student');
-      setTimeout(function() {
-        publishMyPresence();
-        if (isLocalSharing) {
-          screenForceNextFrame = true;
-        } else if (roomState.screenShare && roomState.screenShare.active && roomState.screenShare.sessionId) {
-          activeViewerScreenSession = '';
-          startViewerScreenRtc(roomState.screenShare.sessionId);
-        }
-        syncAllVideoTiles();
-        showToast('화상 연결을 새로고침했습니다.');
-      }, 250);
-    }
-
-    function updateDockButtonsUi() {
-      var micBtn = document.getElementById('ctrl-mic-btn');
-      var micLabel = document.getElementById('ctrl-mic-label');
-      var camBtn = document.getElementById('ctrl-cam-btn');
-      var camLabel = document.getElementById('ctrl-cam-label');
-      var shareBtn = document.getElementById('ctrl-share-btn');
-      var shareLabel = document.getElementById('ctrl-share-label');
-      var leaveBtn = document.getElementById('ctrl-leave-btn');
-
-      micLabel.textContent = isMicOn ? '마이크 켜짐' : '마이크 꺼짐';
-      micBtn.className = isMicOn
-        ? 'meet-dock-btn inline-flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-white text-xs font-semibold cursor-pointer'
-        : 'meet-dock-btn inline-flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-rose-600/90 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer';
-
-      camLabel.textContent = isCamOn ? '카메라 켜짐' : '카메라 꺼짐';
-      camBtn.className = isCamOn
-        ? 'meet-dock-btn inline-flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-white text-xs font-semibold cursor-pointer'
-        : 'meet-dock-btn inline-flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-rose-600/90 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer';
-
-      shareLabel.textContent = isLocalSharing ? '화면 공유 중지' : '화면 공유';
-      shareBtn.className = isLocalSharing
-        ? 'meet-dock-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold shadow-sm cursor-pointer'
-        : 'meet-dock-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-sm cursor-pointer';
-
-      leaveBtn.classList.toggle('hidden', !isInCall);
-      updateRecordingUi();
-    }
-
-    /* ---------- Firebase 초기화 & 방 구독 ---------- */
-    function initFirebase() {
-      try {
-        var savedCfg = localStorage.getItem(LOCAL_CFG_KEY);
-        if (savedCfg) globalConfig = Object.assign({
-          pin: '1234',
-          gdriveClientId: '',
-          gdriveFolderName: '화상과외 녹화영상',
-          gdriveOnly: true
-        }, JSON.parse(savedCfg));
-        var lastStuName = localStorage.getItem(LOCAL_NAME_KEY);
-        if (lastStuName) document.getElementById('stu-name-input').value = lastStuName;
-        if (sessionStorage.getItem(SESSION_TEACHER_KEY) === '1') {
-          switchRole('teacher');
-        }
-      } catch (e) {}
-
-      var urlParams = new URLSearchParams(window.location.search);
-      var paramRoom = urlParams.get('room');
-      if (paramRoom) currentRoomId = sanitizeRoomId(paramRoom);
-      syncRoomLabelsUi();
-      applyStageLayoutClass();
-      updateDriveStatusUi();
-
-      if (typeof firebase === 'undefined') {
-        document.getElementById('sync-status-text').textContent = '인터넷 연결 필요';
-        return;
-      }
-
-      try {
-        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-        db = firebase.database();
-        isFirebaseReady = true;
-
-        document.getElementById('sync-status-dot').className = 'w-1.5 h-1.5 rounded-full bg-emerald-500 dot-pulse shrink-0';
-        var statusEl = document.getElementById('sync-status-text');
-        statusEl.textContent = '실시간 연결됨';
-        statusEl.className = 'text-[11px] text-emerald-600 font-semibold truncate';
-
-        db.ref('.info/connected').on('value', function(snap) {
-          if (snap.val() === true && isInCall) publishMyPresence();
-        });
-
-        db.ref(ROOT_PATH + '/config').on('value', function(snap) {
-          var val = snap.val();
-          if (val) {
-            globalConfig = Object.assign({
-              pin: '1234',
-              gdriveClientId: '',
-              gdriveFolderName: '화상과외 녹화영상',
-              gdriveOnly: true
-            }, val);
-            saveLocalConfig();
-            updateDriveStatusUi();
-          } else {
-            db.ref(ROOT_PATH + '/config/pin').set(globalConfig.pin || '1234');
-          }
-        });
-
-        db.ref(ROOT_PATH + '/logs').on('value', function(snap) {
-          allLogs = snap.val() || {};
-          renderLogsTable();
-        });
-
-        subscribeRoom(currentRoomId);
-      } catch (e) {
-        document.getElementById('sync-status-text').textContent = '연결 오류';
-      }
-    }
-
-    function syncRoomLabelsUi() {
-      document.getElementById('header-room-badge').textContent = '방: ' + currentRoomId;
-      document.getElementById('teacher-room-input').value = currentRoomId;
-    }
-
-    function roomRef(sub) {
-      return db.ref(ROOT_PATH + '/rooms/' + currentRoomId + (sub ? '/' + sub : ''));
-    }
-
-    function unsubscribeRoom() {
-      roomListenersCleanup.forEach(function(fn) { try { fn(); } catch (e) {} });
-      roomListenersCleanup = [];
-      if (wbStrokesRef) {
-        if (wbStrokeAddedHandler) wbStrokesRef.off('child_added', wbStrokeAddedHandler);
-        if (wbStrokeValueHandler) wbStrokesRef.off('value', wbStrokeValueHandler);
-      }
-    }
-
-    function subscribeRoom(roomId) {
-      unsubscribeRoom();
-      currentRoomId = sanitizeRoomId(roomId);
-      syncRoomLabelsUi();
-      if (!isFirebaseReady || !db) return;
-
-      var pRef = roomRef('participants');
-      var onP = function(snap) {
-        roomState.participants = snap.val() || {};
-        if (isLocalSharing && roomState.participants.student && roomState.participants.student.ts !== lastRemoteScreenStudentTs) {
-          lastRemoteScreenStudentTs = roomState.participants.student.ts;
-          screenForceNextFrame = true;
-        }
-        renderParticipantsUi();
-        syncAllVideoTiles();
-      };
-      pRef.on('value', onP);
-      roomListenersCleanup.push(function() { pRef.off('value', onP); });
-
-      var scRef = roomRef('screenShare');
-      var onSc = function(snap) {
-        roomState.screenShare = snap.val() || { active: false, sessionId: '' };
-        if (roomState.screenShare.active && currentLayout !== 'meet') {
-          currentLayout = 'meet';
-        }
-        syncAllVideoTiles();
-      };
-      scRef.on('value', onSc);
-      roomListenersCleanup.push(function() { scRef.off('value', onSc); });
-
-      var sfRef = roomRef('screenFrame');
-      var onSf = function(snap) {
-        if (isLocalSharing) return;
-        var frame = snap.val();
-        var remoteScrImg = document.getElementById('remote-screen-img');
-        var remoteScrVid = document.getElementById('remote-screen-video');
-        var scrLoading = document.getElementById('screen-loading-overlay');
-        if (frame && frame.img && roomState.screenShare && roomState.screenShare.active) {
-          remoteScrImg.src = frame.img;
-          if (!screenRtcConnected) {
-            remoteScrImg.classList.remove('hidden');
-            if (remoteScrVid) remoteScrVid.classList.add('hidden');
-            if (scrLoading) scrLoading.classList.add('hidden');
-          }
-        }
-      };
-      sfRef.on('value', onSf);
-      roomListenersCleanup.push(function() { sfRef.off('value', onSf); });
-
-      var recRef = roomRef('recording');
-      var onRec = function(snap) {
-        roomState.recording = snap.val() || { active: false, by: '' };
-        updateRecordingUi();
-      };
-      recRef.on('value', onRec);
-      roomListenersCleanup.push(function() { recRef.off('value', onRec); });
-
-      var mRef = roomRef('materials');
-      var onM = function(snap) {
-        var val = snap.val();
-        roomState.materials = val ? (Array.isArray(val) ? val : Object.values(val)) : [];
-        roomState.materials.sort(function(a, b) { return (b.id || 0) - (a.id || 0); });
-        renderMaterials();
-      };
-      mRef.on('value', onM);
-      roomListenersCleanup.push(function() { mRef.off('value', onM); });
-
-      var sRef = roomRef('submissions');
-      var onS = function(snap) {
-        var val = snap.val();
-        roomState.submissions = val ? (Array.isArray(val) ? val : Object.values(val)) : [];
-        roomState.submissions.sort(function(a, b) { return (b.id || 0) - (a.id || 0); });
-        renderSubmissions();
-      };
-      sRef.on('value', onS);
-      roomListenersCleanup.push(function() { sRef.off('value', onS); });
-
-      var cRef = roomRef('chat');
-      var onC = function(snap) {
-        roomState.chat = snap.val() || {};
-        renderChat();
-      };
-      cRef.on('value', onC);
-      roomListenersCleanup.push(function() { cRef.off('value', onC); });
-
-      var rRef = roomRef('reaction');
-      var initR = true;
-      var onR = function(snap) {
-        var val = snap.val();
-        if (initR) { initR = false; return; }
-        if (val && val.text) showToast(val.sender + ': ' + val.text, 'amber');
-      };
-      rRef.on('value', onR);
-      roomListenersCleanup.push(function() { rRef.off('value', onR); });
-
-      initWhiteboardSync();
-    }
-
-    function applyTeacherRoomCode() {
-      var nextRoom = sanitizeRoomId(document.getElementById('teacher-room-input').value);
-      if (nextRoom === currentRoomId) {
-        showToast('현재 [' + currentRoomId + '] 방에 있습니다.');
-        return;
-      }
-      if (isInCall) leaveVideoRoom();
-      subscribeRoom(nextRoom);
-      window.history.replaceState({}, '', window.location.pathname + '?room=' + encodeURIComponent(nextRoom));
-      showToast('수업 방이 [' + nextRoom + ']으로 이동되었습니다.');
-    }
-
-    function createRandomRoom() {
-      var code = 'c' + Math.floor(1000 + Math.random() * 9000);
-      document.getElementById('teacher-room-input').value = code;
-      applyTeacherRoomCode();
-      copySingleKakaoInvite();
-    }
-
-    /* ---------- 카카오톡 초대 링크 1개 복사 & 카톡 바로 연결 ---------- */
-    function buildKakaoInviteMessage() {
-      var joinUrl = window.location.origin + window.location.pathname + '?room=' + encodeURIComponent(currentRoomId);
-      return '[화상 과외 수업 입장]\n아래 링크를 누르면 크롬/사파리로 바로 열립니다.\n\n' + joinUrl;
-    }
-
-    function copySingleKakaoInvite() {
-      var msg = buildKakaoInviteMessage();
-      var statusEl = document.getElementById('teacher-copy-status');
-
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(msg).then(function() {
-          if (statusEl) statusEl.textContent = '초대 링크(1개)가 복사되었습니다. 카카오톡 채팅방에 붙여넣기(Ctrl+V) 해주세요.';
-          showToast('카톡 초대 링크가 복사되었습니다.', 'amber');
-        }).catch(function() {
-          prompt('아래 문구를 복사해서 카톡에 붙여넣으세요:', msg);
-        });
-      } else {
-        prompt('아래 문구를 복사해서 카톡에 붙여넣으세요:', msg);
-      }
-    }
-
-    function launchKakaoDirect() {
-      var msg = buildKakaoInviteMessage();
-      var statusEl = document.getElementById('teacher-copy-status');
-
-      var openApp = function() {
-        if (statusEl) {
-          statusEl.textContent = '초대 링크가 복사되었고 카카오톡을 바로 실행했습니다. 학생 채팅방에 붙여넣기(Ctrl+V) 해주세요.';
-        }
-        showToast('초대 링크 복사 완료 · 카카오톡을 바로 엽니다.', 'amber');
-        var a = document.createElement('a');
-        a.href = 'kakaotalk://launch';
-        a.style.display = 'none';
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(function() { a.remove(); }, 500);
-      };
-
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(msg).then(openApp).catch(openApp);
-      } else {
-        try {
-          var ta = document.createElement('textarea');
-          ta.value = msg;
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand('copy');
-          ta.remove();
-        } catch (e) {}
-        openApp();
-      }
-    }
-
-    /* ---------- 역할 전환 & 30자리 비밀번호 ---------- */
-    function togglePinVisibility() {
-      var inp = document.getElementById('pin-input');
-      var btn = document.getElementById('pin-eye-btn');
-      if (inp.type === 'password') { inp.type = 'text'; btn.textContent = '숨김'; }
-      else { inp.type = 'password'; btn.textContent = '보기'; }
-    }
-
-    function toggleTeacherAuthBar(force) {
-      if (currentRole === 'teacher' && typeof force !== 'boolean') return;
-      var bar = document.getElementById('teacher-auth-bar');
-      var show = typeof force === 'boolean' ? force : bar.classList.contains('hidden');
-      var inp = document.getElementById('pin-input');
-      if (show) {
-        bar.classList.remove('hidden');
-        inp.type = 'password';
-        document.getElementById('pin-eye-btn').textContent = '보기';
-        inp.value = '';
-        inp.focus();
-      } else {
-        bar.classList.add('hidden');
-      }
-    }
-
-    function verifyTeacherPin() {
-      var inp = document.getElementById('pin-input');
-      var entered = inp.value.trim();
-      var saved = String(globalConfig.pin || '1234').trim();
-      if (entered && entered === saved) {
-        try { sessionStorage.setItem(SESSION_TEACHER_KEY, '1'); } catch (e) {}
-        toggleTeacherAuthBar(false);
-        switchRole('teacher');
-      } else {
-        alert('비밀번호가 일치하지 않습니다.');
-        inp.select();
-      }
-    }
-
-    function switchRole(role) {
-      if (isInCall && role !== currentRole) {
-        if (!confirm('역할을 바꾸면 현재 화상 수업에서 나갑니다. 계속할까요?')) return;
-        leaveVideoRoom();
-      }
-      currentRole = role;
-      var isTeacher = role === 'teacher';
-      if (!isTeacher) {
-        try { sessionStorage.removeItem(SESSION_TEACHER_KEY); } catch (e) {}
-      }
-
-      document.getElementById('tab-student-btn').className = !isTeacher
-        ? 'px-3.5 py-1.5 rounded-[10px] text-xs font-bold bg-white text-slate-900 shadow-xs transition cursor-pointer'
-        : 'px-3.5 py-1.5 rounded-[10px] text-xs font-semibold text-slate-500 hover:text-slate-900 transition cursor-pointer';
-
-      document.getElementById('tab-teacher-btn').className = isTeacher
-        ? 'px-3.5 py-1.5 rounded-[10px] text-xs font-bold bg-slate-900 text-white shadow-xs transition flex items-center gap-1 cursor-pointer'
-        : 'px-3.5 py-1.5 rounded-[10px] text-xs font-semibold text-slate-500 hover:text-slate-900 transition flex items-center gap-1 cursor-pointer';
-
-      document.getElementById('student-entry-panel').classList.toggle('hidden', isTeacher);
-      document.getElementById('teacher-entry-panel').classList.toggle('hidden', !isTeacher);
-
-      document.getElementById('teacher-material-upload-btn').classList.toggle('hidden', !isTeacher);
-      document.getElementById('teacher-logs-section').classList.toggle('hidden', !isTeacher);
-      document.getElementById('btn-clear-chat').classList.toggle('hidden', !isTeacher);
-
-      renderParticipantsUi();
-      syncAllVideoTiles();
-      renderMaterials();
-      renderSubmissions();
-    }
-
-    function changeTeacherPin() {
-      var next = prompt('새 선생님 비밀번호를 입력하세요 (4~30자리):');
-      if (next === null) return;
-      next = next.trim();
-      if (next.length < 4 || next.length > 30) {
-        alert('비밀번호는 4~30자리로 입력해 주세요.');
-        return;
-      }
-      var confirmPin = prompt('오타 방지를 위해 새 비밀번호를 한 번 더 입력하세요:');
-      if (confirmPin === null) return;
-      if (confirmPin.trim() !== next) {
-        alert('비밀번호가 일치하지 않아 변경이 취소되었습니다.');
-        return;
-      }
-      globalConfig.pin = next;
-      saveLocalConfig();
-      if (isFirebaseReady && db) db.ref(ROOT_PATH + '/config/pin').set(next);
-      alert('선생님 비밀번호가 변경되었습니다.');
-    }
-
-    function renderParticipantsUi() {
-      var teacher = roomState.participants.teacher;
-      var student = roomState.participants.student;
-      var tOnline = Boolean(teacher && teacher.online);
-      var sOnline = Boolean(student && student.online);
-
-      var tStatus = tOnline ? (teacher.name + ' 접속 중') : '선생님 대기';
-      var sStatus = sOnline ? (student.name + ' 접속 중') : '학생 대기';
-      document.getElementById('stage-participants-text').textContent = tStatus + ' · ' + sStatus;
-
-      var stuWaitPill = document.getElementById('stu-teacher-waiting-pill');
-      if (stuWaitPill) {
-        stuWaitPill.textContent = tOnline ? (teacher.name + '님이 수업방에서 기다리고 있습니다.') : '이름을 적고 입장하면 선생님 화면과 연결됩니다.';
-      }
-      var tchWaitPill = document.getElementById('teacher-stu-waiting-pill');
-      if (tchWaitPill) {
-        tchWaitPill.textContent = sOnline ? (student.name + ' 학생 접속 중') : '학생 대기 중';
-      }
-    }
-
-    /* ---------- 실시간 공유 판서 ---------- */
-    function toggleWhiteboard() {
-      var panel = document.getElementById('whiteboard-panel');
-      panel.classList.toggle('hidden');
-      if (!panel.classList.contains('hidden')) {
-        resizeWhiteboardCanvas();
-        panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
-    }
-
-    function setPenColor(color, width) {
-      wbColor = color;
-      wbWidth = width || 3;
-    }
-
-    function resizeWhiteboardCanvas() {
-      if (!wbCanvas) return;
-      var rect = wbCanvas.parentElement.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      wbCanvas.width = rect.width;
-      wbCanvas.height = rect.height;
-      wbCtx.clearRect(0, 0, wbCanvas.width, wbCanvas.height);
-      cachedStrokes.forEach(drawSegment);
-    }
-
-    function drawSegment(seg) {
-      if (!wbCtx || !wbCanvas) return;
-      wbCtx.strokeStyle = seg.c || '#0F172A';
-      wbCtx.lineWidth = seg.w || 3;
-      wbCtx.lineCap = 'round';
-      wbCtx.beginPath();
-      wbCtx.moveTo(seg.x0 * wbCanvas.width, seg.y0 * wbCanvas.height);
-      wbCtx.lineTo(seg.x1 * wbCanvas.width, seg.y1 * wbCanvas.height);
-      wbCtx.stroke();
-    }
-
-    function clearWhiteboard(syncRemote) {
-      cachedStrokes = [];
-      if (wbCtx && wbCanvas) wbCtx.clearRect(0, 0, wbCanvas.width, wbCanvas.height);
-      if (syncRemote && isFirebaseReady && db) roomRef('board/strokes').remove();
-    }
-
-    function initWhiteboardEvents() {
-      wbCanvas = document.getElementById('whiteboard-canvas');
-      wbCtx = wbCanvas.getContext('2d');
-
-      function getPt(e) {
-        var r = wbCanvas.getBoundingClientRect();
-        return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
-      }
-
-      wbCanvas.addEventListener('pointerdown', function(e) { wbDrawing = true; wbLastPt = getPt(e); });
-      wbCanvas.addEventListener('pointermove', function(e) {
-        if (!wbDrawing || !wbLastPt) return;
-        var pt = getPt(e);
-        var seg = { x0: wbLastPt.x, y0: wbLastPt.y, x1: pt.x, y1: pt.y, c: wbColor, w: wbWidth };
-        wbLastPt = pt;
-        if (isFirebaseReady && db) roomRef('board/strokes').push(seg);
-        else { cachedStrokes.push(seg); drawSegment(seg); }
-      });
-      window.addEventListener('pointerup', function() { wbDrawing = false; wbLastPt = null; });
-      window.addEventListener('resize', function() {
-        if (!document.getElementById('whiteboard-panel').classList.contains('hidden')) resizeWhiteboardCanvas();
-      });
-    }
-
-    function initWhiteboardSync() {
-      cachedStrokes = [];
-      if (wbCtx && wbCanvas) wbCtx.clearRect(0, 0, wbCanvas.width, wbCanvas.height);
-      if (!isFirebaseReady || !db) return;
-
-      wbStrokesRef = roomRef('board/strokes');
-      wbStrokeAddedHandler = function(snap) {
-        var seg = snap.val();
-        if (!seg) return;
-        cachedStrokes.push(seg);
-        drawSegment(seg);
-      };
-      wbStrokeValueHandler = function(snap) {
-        if (!snap.exists()) {
-          cachedStrokes = [];
-          if (wbCtx && wbCanvas) wbCtx.clearRect(0, 0, wbCanvas.width, wbCanvas.height);
-        }
-      };
-      wbStrokesRef.on('child_added', wbStrokeAddedHandler);
-      wbStrokesRef.on('value', wbStrokeValueHandler);
-    }
-
-    /* ---------- 채팅 & 반응 ---------- */
-    function toggleChatPanel() {
-      var panel = document.getElementById('chat-panel');
-      panel.classList.toggle('hidden');
-      panel.classList.toggle('flex');
-      if (!panel.classList.contains('hidden')) {
-        document.getElementById('chat-input').focus();
-      }
-    }
-
-    function sendReaction(text) {
-      var sender = getMyName() || (currentRole === 'teacher' ? '선생님' : '학생');
-      if (isFirebaseReady && db) roomRef('reaction').set({ sender: sender, text: text, ts: Date.now() });
-      else showToast(sender + ': ' + text, 'amber');
-    }
-
-    function sendChatMessage() {
-      var input = document.getElementById('chat-input');
-      var text = input.value.trim();
-      if (!text) return;
+    function requestServiceAccess(key) {
+      currentTargetKey = key;
+      var svc = portalConfig.services[key];
+      document.getElementById('modal-service-title').textContent = '🔒 ' + svc.name;
+      var input = document.getElementById('student-pw-input');
       input.value = '';
-      var msgObj = {
-        sender: getMyName() || (currentRole === 'teacher' ? '선생님' : '학생'),
-        role: currentRole,
-        text: text,
-        time: formatAmPmShort(new Date()),
-        ts: Date.now()
-      };
-      if (isFirebaseReady && db) roomRef('chat').push(msgObj);
+      document.getElementById('student-pw-error').classList.add('hidden');
+      document.getElementById('student-pw-modal').classList.remove('hidden');
+      setTimeout(function() { input.focus(); }, 50);
     }
 
-    function clearRoomChat() {
-      if (!confirm('채팅 기록을 모두 지울까요?')) return;
-      if (isFirebaseReady && db) roomRef('chat').remove();
+    function closeStudentModal() {
+      document.getElementById('student-pw-modal').classList.add('hidden');
+      currentTargetKey = null;
     }
 
-    function renderChat() {
-      var box = document.getElementById('chat-messages');
-      var msgs = Object.values(roomState.chat || {}).sort(function(a, b) { return (a.ts || 0) - (b.ts || 0); });
-      if (msgs.length === 0) {
-        box.innerHTML = '<p class="text-center text-slate-500 py-8">단어, 문제 번호, 질문을 편하게 남겨보세요.</p>';
-        return;
-      }
-      box.innerHTML = msgs.map(function(m) {
-        var isT = m.role === 'teacher';
-        return '<div class="rounded-xl p-2.5 ' + (isT ? 'bg-indigo-500/20 border border-indigo-400/25' : 'bg-white/5 border border-white/10') + '">' +
-          '<div class="flex items-center justify-between gap-2 mb-1">' +
-            '<span class="font-bold ' + (isT ? 'text-indigo-300' : 'text-emerald-300') + '">' + escapeHtml(m.sender) + '</span>' +
-            '<span class="text-[10px] text-slate-400">' + escapeHtml(m.time) + '</span>' +
-          '</div>' +
-          '<p class="text-slate-100 break-words leading-relaxed">' + escapeHtml(m.text) + '</p>' +
-        '</div>';
-      }).join('');
-      box.scrollTop = box.scrollHeight;
-    }
-
-    /* ---------- 수업 자료 & 풀이 제출 ---------- */
-    function uploadClassMaterial(e) {
-      var file = e.target.files[0];
-      if (!file) return;
-      if (file.size > 10 * 1024 * 1024) { alert('10MB 이하 파일만 올릴 수 있습니다.'); e.target.value = ''; return; }
-      var reader = new FileReader();
-      reader.onload = function() {
-        var item = { id: Date.now(), name: file.name, type: file.type, time: formatAmPmShort(new Date()), dataUrl: reader.result };
-        if (isFirebaseReady && db) roomRef('materials/' + item.id).set(item);
-        e.target.value = '';
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function deleteMaterial(id) {
-      if (!confirm('이 자료를 삭제할까요?')) return;
-      if (isFirebaseReady && db) roomRef('materials/' + id).remove();
-    }
-
-    function renderMaterials() {
-      var box = document.getElementById('materials-list');
-      if (roomState.materials.length === 0) {
-        box.innerHTML = '<div class="rounded-xl bg-slate-50 border border-dashed border-slate-200 py-6 text-center text-xs text-slate-400">등록된 수업 자료가 없습니다.</div>';
-        return;
-      }
-      box.innerHTML = roomState.materials.map(function(m) {
-        var delBtn = currentRole === 'teacher'
-          ? '<button type="button" onclick="deleteMaterial(' + m.id + ')" title="자료 삭제" class="px-2 py-1 rounded-lg bg-white text-rose-500 border border-slate-200 text-[11px] font-semibold cursor-pointer">삭제</button>'
-          : '';
-        return '<div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50/80 border border-slate-200/70">' +
-          '<div class="min-w-0"><p class="text-xs sm:text-sm font-semibold text-slate-800 truncate">' + escapeHtml(m.name) + '</p><p class="text-[10px] text-slate-400">' + escapeHtml(m.time) + '</p></div>' +
-          '<div class="flex items-center gap-1.5 shrink-0">' +
-            '<button type="button" onclick="openViewer(\'material\', ' + m.id + ')" title="자료 크게 보기" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 text-xs font-semibold cursor-pointer">보기</button>' +
-            '<a href="' + m.dataUrl + '" download="' + escapeHtml(m.name) + '" title="내 기기에 저장" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">저장</a>' + delBtn +
-          '</div></div>';
-      }).join('');
-    }
-
-    function handleSubmissionUpload(e) {
-      var file = e.target.files[0];
-      if (!file) return;
-      if (file.size > 10 * 1024 * 1024) { alert('10MB 이하 파일만 올릴 수 있습니다.'); e.target.value = ''; return; }
-      var studentName = getMyName() || '학생';
-      var note = document.getElementById('sub-note').value.trim() || file.name;
-      var reader = new FileReader();
-      reader.onload = function() {
-        var item = { id: Date.now(), student: studentName, note: note, fileName: file.name, type: file.type, time: formatAmPmShort(new Date()), dataUrl: reader.result };
-        if (isFirebaseReady && db) roomRef('submissions/' + item.id).set(item);
-        document.getElementById('sub-note').value = '';
-        e.target.value = '';
-        showToast('풀이 자료가 제출되었습니다.');
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function deleteSubmission(id) {
-      if (isFirebaseReady && db) roomRef('submissions/' + id).remove();
-    }
-
-    function renderSubmissions() {
-      var box = document.getElementById('submissions-list');
-      if (roomState.submissions.length === 0) {
-        box.innerHTML = '<div class="rounded-xl bg-slate-50 border border-dashed border-slate-200 py-6 text-center text-xs text-slate-400">제출된 풀이 사진이 없습니다.</div>';
-        return;
-      }
-      box.innerHTML = roomState.submissions.map(function(s) {
-        var delBtn = currentRole === 'teacher'
-          ? '<button type="button" onclick="deleteSubmission(' + s.id + ')" title="제출물 삭제" class="px-2 py-1 rounded-lg bg-white text-rose-500 border border-slate-200 text-[11px] font-semibold cursor-pointer">삭제</button>'
-          : '';
-        return '<div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50/80 border border-slate-200/70">' +
-          '<div class="min-w-0"><p class="text-xs sm:text-sm font-semibold text-slate-800 truncate">' + escapeHtml(s.student) + ' · ' + escapeHtml(s.note) + '</p><p class="text-[10px] text-slate-400">' + escapeHtml(s.fileName) + ' (' + escapeHtml(s.time) + ')</p></div>' +
-          '<div class="flex items-center gap-1.5 shrink-0">' +
-            '<button type="button" onclick="openViewer(\'sub\', ' + s.id + ')" title="제출 사진 크게 보기" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">크게 보기</button>' + delBtn +
-          '</div></div>';
-      }).join('');
-    }
-
-    function openViewer(kind, id) {
-      var list = kind === 'material' ? roomState.materials : roomState.submissions;
-      var item = list.find(function(x) { return x.id === id; });
-      if (!item) return;
-      document.getElementById('viewer-title').textContent = kind === 'material' ? item.name : (item.student + ' - ' + item.note);
-      var content = document.getElementById('viewer-content');
-      if (item.type === 'application/pdf') {
-        content.innerHTML = '<iframe src="' + item.dataUrl + '" class="w-full h-[500px]"></iframe>';
-      } else if (String(item.type || '').indexOf('image/') === 0) {
-        content.innerHTML = '<img src="' + item.dataUrl + '" class="max-h-[520px] object-contain" />';
+    function confirmServiceAccess() {
+      if (!currentTargetKey) return;
+      var svc = portalConfig.services[currentTargetKey];
+      var entered = (document.getElementById('student-pw-input').value || '').trim();
+      if (entered === String(svc.password).trim()) {
+        closeStudentModal();
+        window.open(svc.url, '_blank', 'noopener,noreferrer');
       } else {
-        content.innerHTML = '<div class="p-8 text-center"><a href="' + item.dataUrl + '" download="' + escapeHtml(item.name || item.fileName) + '" class="inline-block px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">파일 다운로드</a></div>';
+        document.getElementById('student-pw-error').classList.remove('hidden');
       }
-      var box = document.getElementById('viewer-box');
-      box.classList.remove('hidden');
-      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
-    /* ---------- 수업 기록부 ---------- */
-    function renderLogsTable() {
-      var tbody = document.getElementById('logs-tbody');
-      var logs = Object.values(allLogs || {}).sort(function(a, b) { return (b.startTs || 0) - (a.startTs || 0); });
-      if (logs.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-xs text-slate-400">저장된 화상 수업 기록이 없습니다.</td></tr>';
+    function openAdminGate() {
+      var pw = prompt('선생님 전용 관리 비밀번호를 입력하세요:');
+      if (pw === null) return;
+      if (pw.trim() !== String(portalConfig.adminPassword).trim()) {
+        alert('관리 비밀번호가 일치하지 않습니다.');
         return;
       }
-      tbody.innerHTML = logs.map(function(l) {
-        var endLabel = l.endTime || (l.endTs ? formatAmPmTime(new Date(l.endTs)) : '수업 중');
-        var dur = (l.startTs && l.endTs) ? formatDuration(l.endTs - l.startTs) : (l.status === '수업 중' ? '진행 중' : '-');
-        return '<tr class="hover:bg-slate-50">' +
-          '<td class="py-2.5 px-3.5 font-bold text-slate-900">' + escapeHtml(l.student) + '</td>' +
-          '<td class="py-2.5 px-3.5 font-semibold text-indigo-600">' + escapeHtml(l.room) + '</td>' +
-          '<td class="py-2.5 px-3.5 text-slate-600 tabular-nums">' + escapeHtml(l.dateStr) + '</td>' +
-          '<td class="py-2.5 px-3.5 font-medium text-slate-800 tabular-nums">' + escapeHtml(l.startTime) + ' ~ ' + escapeHtml(endLabel) + '</td>' +
-          '<td class="py-2.5 px-3.5 text-slate-600 tabular-nums">' + escapeHtml(dur) + '</td>' +
-          '<td class="py-2.5 px-3.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ' + (l.status === '수업 중' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600') + '">' + escapeHtml(l.status) + '</span></td>' +
-        '</tr>';
-      }).join('');
+      renderAdminModal();
+      document.getElementById('admin-edit-modal').classList.remove('hidden');
     }
 
-    function exportLogsCsv() {
-      var logs = Object.values(allLogs || {}).sort(function(a, b) { return (b.startTs || 0) - (a.startTs || 0); });
-      if (logs.length === 0) return alert('내보낼 기록이 없습니다.');
-      var rows = [['학생이름', '방코드', '날짜', '시작시간', '종료시간', '수업시간', '상태']];
-      logs.forEach(function(l) {
-        var endLabel = l.endTime || (l.endTs ? formatAmPmTime(new Date(l.endTs)) : '수업 중');
-        var dur = (l.startTs && l.endTs) ? formatDuration(l.endTs - l.startTs) : '-';
-        rows.push([l.student, l.room, l.dateStr, l.startTime, endLabel, dur, l.status]);
+    function closeAdminModal() {
+      document.getElementById('admin-edit-modal').classList.add('hidden');
+    }
+
+    function makeRandomPin() {
+      return String(Math.floor(1000 + Math.random() * 9000));
+    }
+
+    function renderAdminModal() {
+      var list = document.getElementById('admin-config-list');
+      list.innerHTML = '';
+      document.getElementById('edit-main-url').value = portalConfig.mainUrl || 'https://jymain.vercel.app/';
+      document.getElementById('admin-master-pw-input').value = portalConfig.adminPassword;
+
+      Object.keys(portalConfig.services).forEach(function(key) {
+        var svc = portalConfig.services[key];
+        var row = document.createElement('div');
+        row.className = 'rounded-2xl border border-slate-200 p-4 bg-slate-50/70 space-y-2.5';
+        row.innerHTML =
+          '<div class="flex items-center justify-between">' +
+            '<span class="text-sm font-extrabold text-slate-900">' + svc.name + '</span>' +
+            '<button type="button" onclick="setSingleRandomPin(\'' + key + '\')" class="px-2.5 py-1 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-[11px] font-extrabold cursor-pointer">비번 자동생성</button>' +
+          '</div>' +
+          '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2">' +
+            '<input id="edit-url-' + key + '" type="text" value="' + svc.url + '" placeholder="연결 주소" class="sm:col-span-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold" />' +
+            '<input id="edit-pw-' + key + '" type="text" value="' + svc.password + '" placeholder="개별 비밀번호" class="rounded-xl border-2 border-indigo-200 bg-white px-3 py-2 text-xs font-extrabold text-center text-indigo-900" />' +
+          '</div>';
+        list.appendChild(row);
       });
-      var csv = '\uFEFF' + rows.map(function(r) {
-        return r.map(function(v) { return '"' + String(v || '').replace(/"/g, '""') + '"'; }).join(',');
-      }).join('\n');
-      var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = '화상과외_수업기록_' + formatDateYMD(new Date()) + '.csv';
-      a.click();
     }
 
-    function clearLogs() {
-      if (!confirm('모든 화상 수업 기록을 삭제할까요?')) return;
-      if (isFirebaseReady && db) db.ref(ROOT_PATH + '/logs').remove();
+    function setSingleRandomPin(key) {
+      var el = document.getElementById('edit-pw-' + key);
+      if (el) el.value = makeRandomPin();
     }
 
-    /* 초기 실행 */
-    checkInAppBrowser();
-    initWhiteboardEvents();
-    initFirebase();
+    function generateAllRandomPasswords() {
+      var used = {};
+      Object.keys(portalConfig.services).forEach(function(key) {
+        var pin = makeRandomPin();
+        while (used[pin]) pin = makeRandomPin();
+        used[pin] = true;
+        var el = document.getElementById('edit-pw-' + key);
+        if (el) el.value = pin;
+      });
+    }
+
+    function saveAdminSettings() {
+      var newMainUrl = (document.getElementById('edit-main-url').value || '').trim();
+      if (newMainUrl) portalConfig.mainUrl = newMainUrl;
+
+      var newMaster = (document.getElementById('admin-master-pw-input').value || '').trim();
+      if (newMaster) portalConfig.adminPassword = newMaster;
+
+      Object.keys(portalConfig.services).forEach(function(key) {
+        var u = (document.getElementById('edit-url-' + key).value || '').trim();
+        var p = (document.getElementById('edit-pw-' + key).value || '').trim();
+        if (u) portalConfig.services[key].url = u;
+        if (p) portalConfig.services[key].password = p;
+      });
+
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(portalConfig));
+      } catch (e) {}
+
+      syncUrlLabels();
+      closeAdminModal();
+      alert('메인화면 주소와 6개 서비스의 링크·비밀번호가 저장되었습니다.');
+    }
+
+    syncUrlLabels();
   </script>
 </body>
 </html>
